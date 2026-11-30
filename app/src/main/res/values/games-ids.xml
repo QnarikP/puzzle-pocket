@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Play Games Services ids. PLACEHOLDERS: replace every value with the ids from
+  Play Console > Grow users > Play Games Services > Setup and management.
+  Play Console can export this whole file for you ("Get resources" button).
+  While a value starts with REPLACE_ the app skips that call, so it still runs.
+-->
+<resources>
+    <string name="game_services_project_id" translatable="false">000000000000</string>
+
+    <!-- Leaderboards -->
+    <string name="leaderboard_total_points" translatable="false">REPLACE_leaderboard_total_points</string>
+    <string name="leaderboard_block_drop" translatable="false">REPLACE_leaderboard_block_drop</string>
+    <string name="leaderboard_merge_tiles" translatable="false">REPLACE_leaderboard_merge_tiles</string>
+    <string name="leaderboard_daily_sudoku" translatable="false">REPLACE_leaderboard_daily_sudoku</string>
+    <string name="leaderboard_slide_puzzle" translatable="false">REPLACE_leaderboard_slide_puzzle</string>
+    <string name="leaderboard_color_sort" translatable="false">REPLACE_leaderboard_color_sort</string>
+    <string name="leaderboard_memory_match" translatable="false">REPLACE_leaderboard_memory_match</string>
+
+    <!-- Achievements -->
+    <string name="achievement_first_game" translatable="false">REPLACE_achievement_first_game</string>
+    <string name="achievement_try_them_all" translatable="false">REPLACE_achievement_try_them_all</string>
+    <string name="achievement_points_1000" translatable="false">REPLACE_achievement_points_1000</string>
+    <string name="achievement_points_10000" translatable="false">REPLACE_achievement_points_10000</string>
+    <string name="achievement_streak_7" translatable="false">REPLACE_achievement_streak_7</string>
+    <string name="achievement_four_lines" translatable="false">REPLACE_achievement_four_lines</string>
+    <string name="achievement_merge_2048" translatable="false">REPLACE_achievement_merge_2048</string>
+    <string name="achievement_sudoku_hard" translatable="false">REPLACE_achievement_sudoku_hard</string>
+    <string name="achievement_sort_level_50" translatable="false">REPLACE_achievement_sort_level_50</string>
+</resources>
