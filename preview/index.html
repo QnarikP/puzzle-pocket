@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle Pocket preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade pocket console, the same night look as the Android app
+   IDEA: a handheld game cabinet: one housing, six cartridges
+   PICTURE: the live game board itself, large, in a rounded console housing
+   COLOUR and TYPE: deep indigo housing, each game its own bright cartridge colour, yellow points; Fredoka
+   LAYOUT: stat strip on top, cartridge grid on the hub, board then controls in a game */
+:root{color-scheme:dark;--onpri:#0a0f2e;--bg:#1b1f3b;--card:#272c52;--hi:#343a6b;--ink:#e8eaf6;--dim:#a9afd6;--acc:#ffd54f;--pri:#8c9eff;--bad:#ff6e6e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,var(--hi),var(--bg));background-color:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:14px;min-height:44px;padding:8px 14px;background:var(--hi)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{font-size:30px;line-height:1.05;margin:0;flex:1;font-weight:700}
+.lvl{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.badge{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#2a2000;display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.bar{height:8px;background:#0003;border-radius:8px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cart{color:#fff;aspect-ratio:.95;border-radius:22px;padding:14px;text-align:left;display:flex;flex-direction:column;box-shadow:inset 0 -6px 0 #0002,0 6px 16px #0004;transition:transform .15s}
+.cart:hover{transform:translateY(-3px)}
+.cart b{font-size:42px;line-height:1}.cart strong{margin-top:auto;font-size:18px}.cart small{font-size:13px;opacity:.9}
+.daily{color:#fff;width:100%;background:#00897b;text-align:left;padding:14px 16px;margin-bottom:12px;border-radius:18px}
+.stats{display:flex;gap:8px;margin:6px 0 12px}.stats div{flex:1;background:var(--card);border-radius:12px;text-align:center;padding:4px}
+.stats span{display:block;font-size:13px;color:var(--dim)}.stats b{font-size:19px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.note{color:var(--dim);font-size:14px;text-align:center;margin-top:10px}
+.board{background:var(--card);border-radius:14px;padding:6px;margin:0 auto;touch-action:none;user-select:none}
+canvas{display:block;margin:0 auto;border-radius:8px;background:#11142b;touch-action:none}
+.sd{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;border:2px solid var(--dim);border-radius:6px;overflow:hidden}
+.sd button{border-radius:0;min-height:0;padding:0;background:transparent;font-size:clamp(15px,4.6vw,22px);border:.5px solid #a9afd633}
+.sd .g{font-weight:700}.sd .u{color:var(--pri)}.sd .w{color:var(--bad)}.sd .rel{background:#ffffff10}.sd .same{background:#8c9eff40}.sd .sel{background:#8c9eff80}
+.sd .br{border-right:2px solid var(--dim)}.sd .bb{border-bottom:2px solid var(--dim)}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:12px}.pad button{padding:0;font-size:22px;background:var(--pri);color:var(--onpri)}
+.tiles{display:grid;gap:8px;aspect-ratio:1}
+.tiles div,.tiles button{border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff;min-height:0;padding:0}
+.tubes{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;padding:18px 0}
+.tube{width:48px;padding:4px;border:2px solid var(--dim);border-top:0;border-radius:0 0 24px 24px;background:#ffffff14;display:flex;flex-direction:column-reverse;gap:4px;min-height:150px;transition:transform .15s}
+.tube.on{transform:translateY(-14px);border-color:var(--acc)}
+.ball{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:#fffc}
+.mem button{font-size:clamp(26px,8vw,38px);background:#5c6bc0;transition:transform .25s}
+.mem .up{background:#3949ab;transform:rotateY(180deg)}.mem .up span{transform:rotateY(180deg)}.mem .ok{background:#2e7d32}
+.dlg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:5}
+.dlg>div{background:var(--card);border-radius:22px;padding:22px;max-width:360px;width:100%;text-align:center}
+.dlg h2{margin:0 0 6px;font-size:26px}.big{font-size:34px;font-weight:700;color:var(--acc)}
+.chips{display:flex;gap:8px;justify-content:center;margin-bottom:10px}.chips .on{background:var(--pri);color:var(--onpri)}
+.ctl button{width:58px;height:58px;font-size:22px;background:var(--pri);color:var(--onpri)}
+.side{display:flex;gap:10px;justify-content:center;align-items:flex-start}
+.side aside{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.cart{animation:rise .35s both}.cart:active{transform:scale(.95)}
+.pop{animation:pop .22s ease-out}.bump{animation:bump .25s ease-out}.shake{animation:shake .3s}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+@keyframes bump{50%{transform:scale(1.18)}to{transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(12px)}40%{transform:translateX(-10px)}60%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.dlg>div{animation:pop .25s ease-out}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:6;width:100%;height:100%;background:none;border-radius:0}
+.coin{background:var(--acc);color:#2a2000;font-weight:700}
+.theme{display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px;margin:8px 0;border:3px solid transparent}
+.theme.on{border-color:var(--acc)}.sw{display:flex;gap:4px;margin-top:4px}.sw i{width:16px;height:16px;border-radius:50%;display:block}
+.sd .nt{font-size:clamp(7px,2vw,10px);line-height:1.05;color:var(--dim);display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;place-items:center}
+.on-tog{background:var(--acc);color:#2a2000}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="dlg"></div>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
+const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+const shuffle=(arr,r=Math.random)=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const today=Math.floor(Date.now()/864e5);
+const THEMES=[
+ {id:'midnight',n:'Midnight',p:0,bg:'#1b1f3b',card:'#272c52',hi:'#343a6b',pri:'#8c9eff',acc:'#ffd54f',ink:'#e8eaf6',t:['#4dd0e1','#ffd54f','#ba68c8','#81c784','#e57373','#64b5f6','#ffb74d']},
+ {id:'ocean',n:'Deep Ocean',p:300,bg:'#06283d',card:'#0b3c5d',hi:'#145374',pri:'#4fc3f7',acc:'#ffca28',ink:'#e1f5fe',t:['#26c6da','#ffca28','#7e57c2','#66bb6a','#ef5350','#29b6f6','#ffa726']},
+ {id:'forest',n:'Forest Walk',p:500,bg:'#1b2a1f',card:'#27402d',hi:'#33563b',pri:'#9ccc65',acc:'#ffe082',ink:'#f1f8e9',t:['#80cbc4','#ffe082','#ce93d8','#aed581','#ff8a65','#81d4fa','#ffcc80']},
+ {id:'sunset',n:'Sunset Glow',p:800,bg:'#2d1b2e',card:'#45283c',hi:'#5e3450',pri:'#ff8a65',acc:'#ffd180',ink:'#fff3e0',t:['#ffab91','#ffd180','#f48fb1','#c5e1a5','#ef5350','#9fa8da','#ffb74d']},
+ {id:'candy',n:'Candy Pop',p:1200,bg:'#3a1e4a',card:'#52306a',hi:'#6a3f88',pri:'#ff80ab',acc:'#80deea',ink:'#fce4ec',t:['#80deea','#fff59d','#ea80fc','#b9f6ca','#ff80ab','#82b1ff','#ffd180']},
+ {id:'paper',n:'Paper Light',p:1500,bg:'#f5f1e8',card:'#ffffff',hi:'#e8e2d4',pri:'#3d5afe',acc:'#e65100',ink:'#212121',t:['#0097a7','#f9a825','#8e24aa','#43a047','#e53935','#1e88e5','#ef6c00']},
+ {id:'neon',n:'Neon Arcade',p:2000,bg:'#0a0a12',card:'#161626',hi:'#22223a',pri:'#00e5ff',acc:'#ff4081',ink:'#ffffff',t:['#00e5ff','#ffea00','#d500f9','#76ff03','#ff1744','#2979ff','#ff9100']}];
+let P={pts:0,coins:0,streak:0,last:-1,best:{},sort:1,daily:-1,owned:['midnight'],theme:'midnight',sound:true};
+try{const raw=JSON.parse(localStorage.getItem('pp')||'{}');
+  // Saved data is untrusted: keep only known keys with the right types, so tampered storage can't inject markup.
+  const num=(v,d)=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):d;
+  P.pts=num(raw.pts,0);P.coins=num(raw.coins,P.pts);P.streak=num(raw.streak,0);P.last=Number.isFinite(+raw.last)?+raw.last:-1;
+  P.sort=Math.max(1,num(raw.sort,1));P.daily=Number.isFinite(+raw.daily)?+raw.daily:-1;P.sound=raw.sound!==false;
+  for(const g of['blocks','sudoku','merge','sort','slide','memory'])if(raw.best&&raw.best[g]!=null&&Number.isFinite(+raw.best[g]))P.best[g]=+raw.best[g];
+  if(Array.isArray(raw.owned))P.owned=[...new Set(['midnight',...raw.owned.filter(id=>THEMES.some(t=>t.id===id))])];
+  if(P.owned.includes(raw.theme))P.theme=raw.theme}catch(e){}
+const theme=()=>THEMES.find(t=>t.id===P.theme)||THEMES[0];
+function applyTheme(){const t=theme(),r=document.documentElement.style;
+  r.setProperty('--bg',t.bg);r.setProperty('--card',t.card);r.setProperty('--hi',t.hi);r.setProperty('--pri',t.pri);r.setProperty('--acc',t.acc);r.setProperty('--ink',t.ink);
+  r.setProperty('--dim',t.ink+'b0');
+  // readable text on the primary colour: dark on light colours, white on dark ones
+  const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};r.setProperty('--onpri',lum(t.pri)>.6?'#10131f':'#ffffff');document.documentElement.style.colorScheme=t.id==='paper'?'light':'dark'}
+/* Sound effects: synthesized with WebAudio (same recipes as the Android app), nothing downloaded. */
+let AC=null;
+const SFX={tap:[[880,0,.04,'triangle',.35]],move:[[520,0,.035,'triangle',.25]],rotate:[[660,0,.05,'triangle',.3,880]],drop:[[220,0,.09,'square',.2,110]],
+ merge:[[523,0,.07,'sine',.45],[784,.05,.09,'sine',.4]],clear:[[523,0,.08,'square',.2],[659,.07,.08,'square',.2],[1047,.14,.14,'square',.2]],
+ pour:[[400,0,.12,'sine',.35,900]],flip:[[700,0,.04,'triangle',.2]],match:[[659,0,.08,'sine',.4],[988,.07,.12,'sine',.4]],error:[[196,0,.16,'square',.2,160]],
+ win:[[523,0,.12,'triangle',.4],[659,.11,.12,'triangle',.4],[784,.22,.12,'triangle',.4],[1047,.33,.35,'triangle',.45]],
+ lose:[[392,0,.18,'triangle',.4],[311,.17,.18,'triangle',.4],[247,.34,.4,'triangle',.4,220]],coin:[[988,0,.06,'square',.15],[1319,.05,.16,'square',.15]],buy:[[784,0,.08,'sine',.4],[1047,.07,.08,'sine',.4],[1568,.14,.2,'sine',.35]]};
+function sfx(name){if(!P.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const now=AC.currentTime;
+  for(const [f,st,d,w,v,to] of SFX[name]){const o=AC.createOscillator(),g=AC.createGain();o.type=w;o.frequency.setValueAtTime(f,now+st);if(to)o.frequency.linearRampToValueAtTime(to,now+st+d);
+    g.gain.setValueAtTime(0,now+st);g.gain.linearRampToValueAtTime(v*.5,now+st+.005);g.gain.exponentialRampToValueAtTime(.001,now+st+d);o.connect(g).connect(AC.destination);o.start(now+st);o.stop(now+st+d+.02)}}catch(e){}}
+/* Confetti over the page for wins. */
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('canvas');c.id='fx';document.body.appendChild(c);
+  const W=c.width=innerWidth,H=c.height=innerHeight,x=c.getContext('2d'),cols=theme().t,ps=[...Array(90)].map(()=>({x:Math.random()*W,y:H+10,vx:(Math.random()-.5)*5,vy:-(Math.random()*9+8),r:Math.random()*6,s:Math.random()*8+6,c:cols[Math.floor(Math.random()*cols.length)]}));
+  let f=0;(function step(){x.clearRect(0,0,W,H);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++f<140)requestAnimationFrame(step);else c.remove()})()}
+applyTheme();
+const save=()=>{try{localStorage.setItem('pp',JSON.stringify(P))}catch(e){}};
+const level=x=>Math.floor(Math.sqrt(x/100))+1, xpFor=l=>100*(l-1)**2;
+const GAMES=[
+ {id:'blocks',t:'Block Drop',d:'Stack falling shapes, clear lines',s:'▦',c:'#7c4dff',low:0},
+ {id:'sudoku',t:'Sudoku',d:'Classic 9×9 logic puzzle',s:'9',c:'#26a69a',low:1},
+ {id:'merge',t:'Merge Tiles',d:'Swipe, merge, reach 2048',s:'⧉',c:'#ff7043',low:0},
+ {id:'sort',t:'Color Sort',d:'One colour per tube',s:'◍',c:'#ec407a',low:0},
+ {id:'slide',t:'Slide Puzzle',d:'Slide tiles back in order',s:'⇄',c:'#42a5f5',low:1},
+ {id:'memory',t:'Memory Match',d:'Find all the pairs',s:'◆',c:'#ffb300',low:1}];
+let timers=[], keyH=null;
+const clear=()=>{timers.forEach(clearInterval);timers=[];keyH=null;dlg.innerHTML=''};
+document.addEventListener('keydown',e=>{if(keyH&&keyH(e))e.preventDefault()});
+function finish(id,best,pts,title,detail,again,win){
+  const g=GAMES.find(x=>x.id===id), lv0=level(P.pts);
+  P.streak=P.last===today?Math.max(1,P.streak):P.last===today-1?P.streak+1:1;P.last=today;P.pts+=pts;
+  let nb=false;if(best!=null){const o=P.best[id];if(o==null||(g.low?best<o:best>o)){P.best[id]=best;nb=true}}
+  P.coins+=pts;save();const up=level(P.pts)>lv0;const good=win!==false||nb;sfx(good?'win':'lose');if(good)confetti();
+  dlg.innerHTML=`<div class="dlg"><div><h2>${title}</h2><p>${detail}</p><div class="big">+${pts} points</div><div class="note" style="margin:0">+${pts} coins for the shop</div>
+  ${nb?'<p>New personal best!</p>':''}${up?`<p>Level up! You are level ${level(P.pts)}</p>`:''}
+  <p class="note">In the app, an optional ad can double these points.</p>
+  <div class="row"><button id="home">Home</button><button id="again" style="background:var(--pri);color:var(--onpri)">${again||'Play again'}</button></div></div></div>`;
+  $('#home').onclick=hub;$('#again').onclick=()=>{dlg.innerHTML='';open(id)};
+}
+const frame=(title,stats,body)=>`<div class="top"><button id="back" aria-label="Back">←</button><h1>${title}</h1></div>
+ <div class="stats">${stats.map(([k,v],i)=>`<div><span>${k}</span><b id="st${i}">${v}</b></div>`).join('')}</div>${body}`;
+const setStat=(i,v)=>{const e=$('#st'+i);if(e)e.textContent=v};
+const bindBack=()=>{$('#back').onclick=hub};
+function hub(){
+  clear();const lv=level(P.pts),pr=(P.pts-xpFor(lv))/(xpFor(lv+1)-xpFor(lv));
+  app.innerHTML=`<div class="top"><h1>Puzzle Pocket</h1><button id="snd" aria-label="Sound on or off">${P.sound?'🔊':'🔇'}</button><button id="shop" class="coin">● ${P.coins} Shop</button></div>
+  <div class="lvl"><div class="badge">${lv}</div><div style="flex:1"><b>Level ${lv}</b><div class="note" style="margin:0;text-align:left">${xpFor(lv+1)-P.pts} points to level ${lv+1}</div><div class="bar"><i style="width:${pr*100}%"></i></div></div>
+  <div style="text-align:right"><b style="color:var(--acc)">★ ${P.pts}</b><div class="note" style="margin:0">${P.streak} day streak</div></div></div>
+  <button class="daily" id="daily"><b>Daily Sudoku</b><br><small>${P.daily===today?'Done today ✓ Come back tomorrow':'Same puzzle for everyone today'}</small></button>
+  <div class="grid">${GAMES.map((g,i)=>`<button class="cart" data-g="${g.id}" style="background:linear-gradient(${g.c},${g.c}cc);animation-delay:${i*60}ms"><b>${g.s}</b><strong>${g.t}</strong><small>${g.d}</small>${P.best[g.id]!=null?`<small><b style="font-size:13px">Best: ${g.low?fmt(P.best[g.id]):P.best[g.id]}</b></small>`:''}</button>`).join('')}</div>
+  <p class="note">Browser preview. Leaderboards, achievements, Google sign-in and ads live in the Android app. Progress here is saved in this browser only.</p>`;
+  $('#shop').onclick=()=>{sfx('tap');shop()};$('#snd').onclick=()=>{P.sound=!P.sound;save();sfx('tap');hub()};
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{sfx('tap');open(b.dataset.g)});
+  $('#daily').onclick=()=>sudoku({diff:'medium',daily:true});
+}
+function shop(msg,bad){
+  clear();
+  app.innerHTML=frame('Shop',[['Coins','● '+P.coins]],`<p class="note" style="text-align:left;margin-top:0">Every point you earn is also a coin. In the app you can also watch an optional ad for +50 coins (3 a day).</p>
+  ${msg?`<p id="msg" class="pop" style="color:var(--acc)">${msg}</p>`:''}
+  ${THEMES.map(t=>{const own=P.owned.includes(t.id),on=P.theme===t.id;return`<div class="theme ${on?'on':''}" style="background:${t.card};color:${t.ink}">
+    <div style="flex:1"><b>${t.n}</b><div class="sw">${[t.bg,t.pri,t.acc,...t.t.slice(0,5)].map(c=>`<i style="background:${c};outline:1px solid #8884"></i>`).join('')}</div></div>
+    ${on?`<b style="color:${t.acc}">In use ✓</b>`:own?`<button data-use="${t.id}">Use</button>`:`<button data-buy="${t.id}" class="coin" ${P.coins<t.p?'style="opacity:.6"':''}>● ${t.p}</button>`}</div>`}).join('')}
+  <div class="theme" style="background:var(--hi)"><div><b>Remove ads</b><div class="note" style="text-align:left;margin:0">One-time purchase in the app. Coming soon.</div></div></div>`);
+  bindBack();if(bad)$('#st0').classList.add('shake');
+  app.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{P.theme=b.dataset.use;save();applyTheme();sfx('tap');shop()});
+  app.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const t=THEMES.find(x=>x.id===b.dataset.buy);
+    if(P.coins<t.p){sfx('error');shop(`You need ${t.p-P.coins} more coins.`,true);return}
+    P.coins-=t.p;P.owned.push(t.id);P.theme=t.id;save();applyTheme();sfx('buy');confetti();shop(`${t.n} unlocked and applied!`)});
+}
+function open(id){clear();({blocks,sudoku,merge,sort,slide,memory})[id]()}
+
+/* ---------- Block Drop ---------- */
+function blocks(){
+  const W=10,H=20,COL=['',...theme().t];let flash=0;
+  const SH=[[4,[[0,1],[1,1],[2,1],[3,1]]],[2,[[0,0],[1,0],[0,1],[1,1]]],[3,[[1,0],[0,1],[1,1],[2,1]]],[3,[[1,0],[2,0],[0,1],[1,1]]],[3,[[0,0],[1,0],[1,1],[2,1]]],[3,[[0,0],[0,1],[1,1],[2,1]]],[3,[[2,0],[0,1],[1,1],[2,1]]]];
+  const rot=(t,r)=>{let c=SH[t][1];for(let i=0;i<r;i++)c=c.map(([x,y])=>[SH[t][0]-1-y,x]);return c};
+  let board=Array(W*H).fill(0),bag=[],score=0,lines=0,over=false,paused=false;
+  const nextT=()=>{if(!bag.length)bag=shuffle([0,1,2,3,4,5,6]);return bag.pop()};
+  const spawn=t=>({t,r:0,x:Math.floor((W-SH[t][0])/2),y:t===0?-1:0});
+  let cur=spawn(nextT()),nxt=nextT();
+  const cells=p=>rot(p.t,p.r).map(([x,y])=>[x+p.x,y+p.y]);
+  const fits=p=>cells(p).every(([x,y])=>x>=0&&x<W&&y<H&&(y<0||!board[y*W+x]));
+  const lvl=()=>Math.floor(lines/10)+1;
+  const tryM=p=>{if(over||paused||!fits(p))return false;cur=p;return true};
+  function lock(){let top=false;cells(cur).forEach(([x,y])=>{if(y<0)top=true;else board[y*W+x]=cur.t+1});
+    let n=0;for(let y=H-1;y>=0;){if(board.slice(y*W,y*W+W).every(v=>v)){board.splice(y*W,W);board.unshift(...Array(W).fill(0));n++}else y--}
+    if(n){score+=[0,100,300,500,800][n]*lvl();lines+=n;sfx('clear');flash=.55;fade();if(n>=4){cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake')}}
+    cur=spawn(nxt);nxt=nextT();if(top||!fits(cur))end();restart()}
+  const ghost=()=>{let g={...cur};while(fits({...g,y:g.y+1}))g.y++;return g};
+  const act={L:()=>tryM({...cur,x:cur.x-1})&&sfx('move'),R:()=>tryM({...cur,x:cur.x+1})&&sfx('move'),
+    U:()=>{if(cur.t===1)return;const r={...cur,r:(cur.r+1)%4};for(const dx of[0,-1,1,-2,2])if(tryM({...r,x:r.x+dx})){sfx('rotate');return}},
+    D:()=>{if(over||paused)return;if(tryM({...cur,y:cur.y+1}))score++;else lock()},
+    X:()=>{if(over||paused)return;const g=ghost();score+=2*(g.y-cur.y);cur=g;sfx('drop');lock()}};
+  function fade(){if(flash<=0)return;flash=Math.max(0,flash-.05);draw();if(flash>0)requestAnimationFrame(fade)}
+  app.innerHTML=frame('Block Drop',[['Score',0],['Lines',0],['Level',1]],
+   `<div class="side"><canvas id="cv"></canvas><aside>NEXT<canvas id="nx" width="64" height="64"></canvas><button id="pz">❚❚</button></aside></div>
+   <div class="row ctl"><button data-a="L">◀</button><button data-a="U">⟳</button><button data-a="D">▼</button><button data-a="X">⤓</button><button data-a="R">▶</button></div>
+   <p class="note">Keys: ← → move, ↑ rotate, ↓ down, Space drop, P pause. Touch: tap rotates, drag moves.</p>`);
+  bindBack();const cv=$('#cv'),ctx=cv.getContext('2d'),nx=$('#nx').getContext('2d');
+  const cs=Math.floor(Math.min((innerHeight-330)/H,(Math.min(innerWidth,560)-120)/W,30));cv.width=cs*W;cv.height=cs*H;
+  const sq=(c,x,y,s,col)=>{c.fillStyle=col;c.beginPath();c.roundRect(x*s+1.5,y*s+1.5,s-3,s-3,s*.18);c.fill()};
+  function draw(){ctx.clearRect(0,0,cv.width,cv.height);ctx.strokeStyle='#ffffff14';
+    for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*cs,0);ctx.lineTo(x*cs,H*cs);ctx.stroke()}
+    for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*cs);ctx.lineTo(W*cs,y*cs);ctx.stroke()}
+    board.forEach((v,i)=>v&&sq(ctx,i%W,Math.floor(i/W),cs,COL[v]));
+    if(!over){ctx.globalAlpha=.25;cells(ghost()).forEach(([x,y])=>y>=0&&sq(ctx,x,y,cs,COL[cur.t+1]));ctx.globalAlpha=1;cells(cur).forEach(([x,y])=>y>=0&&sq(ctx,x,y,cs,COL[cur.t+1]))}
+    if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash})`;ctx.fillRect(0,0,cv.width,cv.height)}
+    if(paused){ctx.fillStyle='#000a';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#ffd54f';ctx.font='600 24px Fredoka';ctx.textAlign='center';ctx.fillText('Paused',cv.width/2,cv.height/2)}
+    nx.clearRect(0,0,64,64);const o=(4-SH[nxt][0])/2;SH[nxt][1].forEach(([x,y])=>sq(nx,x+o,y+1,16,COL[nxt+1]));
+    setStat(0,score);setStat(1,lines);setStat(2,lvl())}
+  const doA=a=>{act[a]();draw()};
+  let t;function restart(){clearInterval(t);timers=timers.filter(x=>x!==t);if(over)return;t=setInterval(()=>{if(!paused&&!over){act.D();score--;score=Math.max(score,0);draw()}},Math.max(90,800-(lvl()-1)*70));timers.push(t)}
+  function end(){over=true;clearInterval(t);setTimeout(()=>finish('blocks',score,Math.max(1,Math.floor(score/20)),'Game over',`Score ${score} · ${lines} lines · level ${lvl()}`,null,false),300)}
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>doA(b.dataset.a));
+  $('#pz').onclick=()=>{paused=!paused;$('#pz').textContent=paused?'▶':'❚❚';draw()};
+  keyH=e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'X'}[e.key];if(m){doA(m);return true}if(e.key==='p'){$('#pz').click();return true}};
+  let sx,sy,moved;cv.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;moved=false;cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(sx==null)return;while(e.clientX-sx>cs){doA('R');sx+=cs;moved=true}while(sx-e.clientX>cs){doA('L');sx-=cs;moved=true}while(e.clientY-sy>cs){doA('D');sy+=cs;moved=true}};
+  cv.onpointerup=()=>{if(!moved)doA('U');sx=null};
+  restart();draw();
+}
+
+/* ---------- Sudoku ---------- */
+function cand(g,i){const r=Math.floor(i/9),c=i%9;let u=0;for(let k=0;k<9;k++)u|=1<<g[r*9+k]|1<<g[k*9+c];const br=r-r%3,bc=c-c%3;for(let a=0;a<3;a++)for(let b=0;b<3;b++)u|=1<<g[(br+a)*9+bc+b];return 0x3FE&~u}
+function count(g,lim){let bi=-1,bm=0,bc=10;for(let i=0;i<81;i++){if(g[i])continue;const m=cand(g,i),n=m.toString(2).split('1').length-1;if(!n)return 0;if(n<bc){bi=i;bm=m;bc=n;if(n===1)break}}
+  if(bi<0)return 1;let t=0;for(let v=1;v<=9&&t<lim;v++)if(bm&1<<v){g[bi]=v;t+=count(g,lim-t)}g[bi]=0;return t}
+function genSudoku(clues,seed){const r=rng(seed),s=Array(81).fill(0);
+  const fill=()=>{const i=s.indexOf(0);if(i<0)return true;const m=cand(s,i);for(const v of shuffle([1,2,3,4,5,6,7,8,9],r))if(m&1<<v){s[i]=v;if(fill())return true}s[i]=0;return false};fill();
+  const p=s.slice();let f=81;for(const i of shuffle([...Array(81).keys()],r)){if(f<=clues)break;const k=p[i];p[i]=0;if(count(p.slice(),2)!==1)p[i]=k;else f--}return{p,s}}
+function sudoku(opt){
+  if(!opt){app.innerHTML=frame('Sudoku',[],`<div class="row" style="flex-direction:column">${['easy','medium','hard'].map(d=>`<button data-d="${d}" style="background:var(--pri);color:var(--onpri);font-size:19px">${d[0].toUpperCase()+d.slice(1)}</button>`).join('')}
+   <button id="dl" style="background:#00897b">★ Today's daily puzzle</button></div>`);bindBack();
+   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>sudoku({diff:b.dataset.d}));$('#dl').onclick=()=>sudoku({diff:'medium',daily:true});return}
+  const clues={easy:40,medium:32,hard:27}[opt.diff],base={easy:100,medium:200,hard:350}[opt.diff];
+  const {p,s}=genSudoku(clues,opt.daily?today*31+7:Math.floor(Math.random()*2**31));
+  const cells=p.slice(),given=p.map(v=>v>0),notes=[...Array(81)].map(()=>new Set());let sel=-1,mist=0,hints=0,secs=0,done=false,noteMode=false,popAt=-1;
+  app.innerHTML=frame(opt.daily?'Daily Sudoku':'Sudoku · '+opt.diff,[['Time','0:00'],['Mistakes','0/3'],['Hints',0]],
+   `<div class="sd" id="sd"></div><div class="pad" id="pad"></div><div class="row"><button id="nm">✎ Notes off</button><button id="er">Erase</button><button id="hi">Hint</button></div>
+   <p class="note">Tap a cell, then a number (or type 1–9, N for notes). 3 mistakes ends the game.</p>`);bindBack();
+  const tm=setInterval(()=>{if(!done){secs++;setStat(0,fmt(secs))}},1000);timers.push(tm);
+  function draw(){const sv=sel>=0?cells[sel]:0;$('#sd').innerHTML=cells.map((v,i)=>{const r=Math.floor(i/9),c=i%9,cls=[];
+    if(given[i])cls.push('g');else if(v&&v!==s[i])cls.push('w');else if(v)cls.push('u');
+    if(i===sel)cls.push('sel');else if(v&&v===sv)cls.push('same');else if(sel>=0&&(Math.floor(sel/9)===r||sel%9===c||(Math.floor(sel/27)===Math.floor(r/3)&&Math.floor(sel%9/3)===Math.floor(c/3))))cls.push('rel');
+    if(c===2||c===5)cls.push('br');if(r===2||r===5)cls.push('bb');const inner=v?(i===popAt?`<span class="pop">${v}</span>`:v):notes[i].size?`<span class="nt">${[1,2,3,4,5,6,7,8,9].map(n=>`<span>${notes[i].has(n)?n:''}</span>`).join('')}</span>`:'';
+    return`<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${r+1} column ${c+1}">${inner}</button>`}).join('');popAt=-1;
+    $('#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}" ${cells.filter((v,i)=>v===n&&s[i]===n).length>=9?'disabled':''}>${n}</button>`).join('');
+    setStat(1,mist+'/3');setStat(2,hints)}
+  function check(){if(done)return;if(cells.every((v,i)=>v===s[i])){done=true;if(opt.daily)P.daily=today;
+      const pts=Math.max(10,base+Math.max(0,Math.floor((900-secs)/6))-mist*20-hints*25);
+      setTimeout(()=>finish('sudoku',hints<=3?secs:null,pts,opt.daily?'Daily solved!':'Solved!',`Time ${fmt(secs)} · mistakes ${mist}`,'New puzzle'),300)}
+    else if(mist>=3){done=true;setTimeout(()=>finish('sudoku',null,5,'Out of mistakes','3 mistakes. Try a new puzzle!','New puzzle',false),300)}}
+  const put=n=>{if(sel<0||given[sel]||done)return;
+    if(noteMode){if(cells[sel])return;notes[sel].has(n)?notes[sel].delete(n):notes[sel].add(n);sfx('tap');draw();return}
+    cells[sel]=n;notes[sel].clear();
+    if(n!==s[sel]){mist++;sfx('error');draw();const g=$('#sd');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake')}
+    else{// a correct number also clears that number from notes in its row, column and box
+      const r=Math.floor(sel/9),c=sel%9;for(let k=0;k<81;k++){const kr=Math.floor(k/9),kc=k%9;if(kr===r||kc===c||(Math.floor(kr/3)===Math.floor(r/3)&&Math.floor(kc/3)===Math.floor(c/3)))notes[k].delete(n)}
+      popAt=sel;sfx('tap');draw()}
+    check()};
+  $('#nm').onclick=()=>{noteMode=!noteMode;$('#nm').textContent=noteMode?'✎ Notes on':'✎ Notes off';$('#nm').classList.toggle('on-tog',noteMode)};
+  $('#sd').onclick=e=>{const b=e.target.closest('[data-i]');if(b){sel=+b.dataset.i;draw()}};
+  $('#pad').onclick=e=>{const b=e.target.closest('[data-n]');if(b)put(+b.dataset.n)};
+  $('#er').onclick=()=>{if(sel>=0&&!given[sel]){cells[sel]=0;notes[sel].clear();draw()}};
+  $('#hi').onclick=()=>{let t=sel>=0&&cells[sel]!==s[sel]?sel:-1;if(t<0){const o=cells.map((v,i)=>v!==s[i]?i:-1).filter(i=>i>=0);t=o[Math.floor(Math.random()*o.length)]}
+    if(t==null||t<0||done)return;cells[t]=s[t];notes[t].clear();hints++;sel=t;popAt=t;sfx('match');draw();check()};
+  keyH=e=>{if(/^[1-9]$/.test(e.key)){put(+e.key);return true}if(e.key==='n'||e.key==='N'){$('#nm').click();return true}if(e.key==='Backspace'||e.key==='Delete'){$('#er').click();return true}
+    const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-9,ArrowDown:9}[e.key];if(mv){sel=Math.min(80,Math.max(0,(sel<0?40:sel)+mv));draw();return true}};
+  draw();
+}
+
+/* ---------- Merge Tiles ---------- */
+function merge(){
+  const N=4,C={0:'#ffffff14',2:'#5c6bc0',4:'#3f51b5',8:'#26a69a',16:'#00897b',32:'#7cb342',64:'#c0ca33',128:'#ffb300',256:'#fb8c00',512:'#f4511e',1024:'#e53935',2048:'#d81b60'};
+  let g=Array(N*N).fill(0),score=0,undo=null,used=false,goal=false;
+  let born=-1,merged=new Set();
+  const spawn=()=>{const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(e.length){born=e[Math.floor(Math.random()*e.length)];g[born]=Math.random()<.1?4:2}};spawn();spawn();
+  const line=(d,l)=>[...Array(N)].map((_,k)=>d==='L'?l*N+k:d==='R'?l*N+N-1-k:d==='U'?k*N+l:(N-1-k)*N+l);
+  const canMove=()=>g.some(v=>!v)||g.some((v,i)=>(i%N<N-1&&g[i+1]===v)||(i<N*N-N&&g[i+N]===v));
+  app.innerHTML=frame('Merge Tiles',[['Score',0],['Best tile',2]],`<div class="board" id="bd"><div class="tiles" id="tl" style="grid-template-columns:repeat(${N},1fr)"></div></div>
+   <p class="note" id="msg">Swipe or use arrow keys. Equal tiles merge.</p><div class="row"><button id="un">Undo (once)</button><button id="rs">Restart</button></div>`);bindBack();
+  const draw=()=>{$('#tl').innerHTML=g.map((v,i)=>`<div class="${i===born?'pop':merged.has(i)?'bump':''}" style="background:${C[v]||'#8e24aa'};font-size:${v<100?32:v<1000?26:20}px">${v||''}</div>`).join('');
+    setStat(0,score);setStat(1,Math.max(...g));$('#un').disabled=!undo||used};
+  function move(d){const b=g.slice(),bs=score;let moved=false;merged=new Set();
+    for(let l=0;l<N;l++){const idx=line(d,l),v=idx.map(i=>g[i]).filter(x=>x),m=[];
+      for(let i=0;i<v.length;i++){if(v[i]===v[i+1]){merged.add(idx[m.length]);m.push(v[i]*2);score+=v[i]*2;if(v[i]*2>=2048)goal=true;i++}else m.push(v[i])}
+      idx.forEach((ix,k)=>{const nv=m[k]||0;if(g[ix]!==nv)moved=true;g[ix]=nv})}
+    if(!moved)return;undo=[b,bs];spawn();sfx(merged.size?'merge':'move');draw();if(goal)$('#msg').textContent='You made 2048! Keep going.';
+    if(!canMove())setTimeout(()=>finish('merge',score,Math.max(1,Math.floor(score/40)),'No more moves',`Score ${score} · best tile ${Math.max(...g)}`,null,false),400)}
+  keyH=e=>{const d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];if(d){move(d);return true}};
+  let sx,sy;const bd=$('#bd');bd.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};
+  bd.onpointerup=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))};
+  $('#un').onclick=()=>{if(undo&&!used){[g,score]=undo;used=true;born=-1;merged=new Set();sfx('tap');draw()}};$('#rs').onclick=()=>open('merge');draw();
+}
+
+/* ---------- Color Sort ---------- */
+function solvable(start,cap){const seen=new Set();let n=0;
+  const done=s=>s.every(t=>!t.length||(t.length===cap&&t.every(b=>b===t[0])));
+  const dfs=s=>{if(done(s))return true;if(++n>200000)return false;const k=s.map(t=>t.join(',')).sort().join('|');if(seen.has(k))return false;seen.add(k);
+    for(let f=0;f<s.length;f++){const src=s[f];if(!src.length)continue;const uni=src.every(b=>b===src[0]);
+      for(let to=0;to<s.length;to++){if(to===f)continue;const d=s[to];if(d.length>=cap||(d.length&&d[d.length-1]!==src[src.length-1])||(!d.length&&uni))continue;
+        const a=src.slice(),b=d.slice(),c=a[a.length-1];while(a.length&&a[a.length-1]===c&&b.length<cap)b.push(a.pop());const nx=s.slice();nx[f]=a;nx[to]=b;if(dfs(nx))return true}}return false};return dfs(start)}
+function sort(){
+  const CAP=4,COL=['','#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00acc1','#ec407a','#6d4c41','#c0ca33','#3949ab','#bdbdbd'],MK=['','●','■','▲','◆','★','✚','♥','♣','♠','☀','☾','✱'];
+  const lv=P.sort,colors=Math.min(12,3+Math.floor((lv-1)/4)),r=rng(lv*7919+17);let tubes;
+  for(let a=0;a<40;a++){const b=shuffle([...Array(colors*CAP)].map((_,i)=>1+Math.floor(i/CAP)),r);tubes=[];for(let i=0;i<colors;i++)tubes.push(b.slice(i*CAP,i*CAP+CAP));tubes.push([],[]);
+    if(!tubes.every(t=>!t.length||t.every(x=>x===t[0]))&&solvable(tubes,CAP))break}
+  const start=tubes.map(t=>t.slice());let sel=-1,moves=0,hist=[],undos=5,extra=false;
+  app.innerHTML=frame('Color Sort',[['Level',lv],['Moves',0],['Undo',5]],`<div class="tubes" id="tb"></div>
+   <div class="row"><button id="un">Undo</button><button id="ex">+1 tube</button><button id="rs">Restart</button></div>
+   <p class="note">Tap a tube, then another to pour. A ball can go on the same colour or into an empty tube.</p>`);bindBack();
+  const draw=()=>{$('#tb').innerHTML=tubes.map((t,i)=>`<button class="tube ${i===sel?'on':''}" data-t="${i}" aria-label="Tube ${i+1}">${t.map(b=>`<span class="ball" style="background:${COL[b]}">${MK[b]}</span>`).join('')}</button>`).join('');
+    setStat(1,moves);setStat(2,undos);$('#un').disabled=!undos||!hist.length;$('#ex').disabled=extra};
+  $('#tb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const i=+b.dataset.t;
+    if(sel<0){if(tubes[i].length){sel=i;sfx('tap')}draw();return}
+    const s=tubes[sel],d=tubes[i];if(i===sel){sel=-1;draw();return}
+    if(d.length<CAP&&(!d.length||d[d.length-1]===s[s.length-1])){const c=s[s.length-1];let n=0;while(s.length&&s[s.length-1]===c&&d.length<CAP){d.push(s.pop());n++}hist.push([sel,i,n]);moves++;sel=-1;sfx('pour')}
+    else if(d.length){sel=i;sfx('error')}draw();
+    if(tubes.every(t=>!t.length||(t.length===CAP&&t.every(x=>x===t[0])))){P.sort=lv+1;
+      setTimeout(()=>finish('sort',lv,20+lv*2+Math.max(0,colors*5-moves)*2,`Level ${lv} complete!`,`${moves} moves`,'Next level'),300)}};
+  $('#un').onclick=()=>{const h=hist.pop();if(!h||!undos)return;for(let k=0;k<h[2];k++)tubes[h[0]].push(tubes[h[1]].pop());undos--;moves++;sel=-1;draw()};
+  $('#ex').onclick=()=>{tubes.push([]);extra=true;sfx('coin');draw()};
+  $('#rs').onclick=()=>{tubes=start.map(t=>t.slice());moves=0;hist=[];undos=5;extra=false;sel=-1;draw()};draw();
+}
+
+/* ---------- Slide Puzzle ---------- */
+function slide(n=4){
+  const t=[...Array(n*n)].map((_,i)=>i===n*n-1?0:i+1);let prev=-1;
+  const nb=i=>[i-n,i+n,i%n?i-1:-1,i%n<n-1?i+1:-1].filter(j=>j>=0&&j<n*n&&(j===i-n||j===i+n||Math.floor(j/n)===Math.floor(i/n)));
+  const solved=()=>t.slice(0,-1).every((v,i)=>v===i+1);
+  do{for(let k=0;k<n*n*25;k++){const g=t.indexOf(0),o=nb(g).filter(j=>j!==prev),p=o[Math.floor(Math.random()*o.length)];[t[g],t[p]]=[t[p],t[g]];prev=g}}while(solved());
+  let moves=0,secs=0,started=false,done=false,last=-1;
+  app.innerHTML=frame('Slide Puzzle',[['Moves',0],['Time','0:00']],`<div class="chips">${[3,4,5].map(s=>`<button data-s="${s}" class="${s===n?'on':''}">${s}×${s}</button>`).join('')}</div>
+   <div class="board"><div class="tiles" id="tl" style="grid-template-columns:repeat(${n},1fr);gap:6px"></div></div><p class="note">Tap any tile in the gap's row or column to slide it.</p>`);bindBack();
+  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{clear();slide(+b.dataset.s)});
+  const tm=setInterval(()=>{if(started&&!done){secs++;setStat(1,fmt(secs))}},1000);timers.push(tm);
+  const draw=()=>{$('#tl').innerHTML=t.map((v,i)=>v?`<button data-i="${i}" class="${i===last?'pop':''}" style="background:${v===i+1?'#26a69a':'#42a5f5'};font-size:${n>4?22:28}px">${v}</button>`:'<div></div>').join('');setStat(0,moves)};
+  $('#tl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||done)return;const i=+b.dataset.i,g=t.indexOf(0);let st;
+    if(Math.floor(i/n)===Math.floor(g/n))st=i<g?-1:1;else if(i%n===g%n)st=i<g?-n:n;else return;
+    for(let x=g;x!==i;x+=st)[t[x],t[x+st]]=[t[x+st],t[x]];moves++;started=true;sfx('move');last=g;draw();
+    if(solved()){done=true;const pts=({3:40,4:120,5:300})[n]+Math.floor(Math.max(0,n**3*3-moves)/2)+Math.max(0,Math.floor((300-secs)/5));
+      setTimeout(()=>finish('slide',n===4?secs:null,pts,'Solved!',`${n}×${n} in ${moves} moves, ${fmt(secs)}`),300)}};draw();
+}
+
+/* ---------- Memory Match ---------- */
+function memory(pairs=8){
+  const S=['★','♥','♣','♠','♦','☀','☂','♪','✿','⚑','☾','✚'],SC=['#ffd54f','#e57373','#81c784','#90caf9','#ff8a65','#fff176','#ba68c8','#4dd0e1','#f48fb1','#aed581','#b0bec5','#ffcc80'];
+  const N=pairs*2,cards=shuffle([...Array(N)].map((_,i)=>i>>1)),up=Array(N).fill(false),ok=Array(N).fill(false);
+  let first=-1,lock=false,moves=0,secs=0,started=false;
+  app.innerHTML=frame('Memory Match',[['Moves',0],['Time','0:00']],`<div class="chips"><button data-p="8" class="${pairs===8?'on':''}">4×4</button><button data-p="12" class="${pairs===12?'on':''}">6×4</button></div>
+   <div class="tiles mem" id="tl" style="grid-template-columns:repeat(4,1fr);aspect-ratio:${4/(N/4)}"></div><p class="note">Flip two cards. Matching pairs stay up.</p>`);bindBack();
+  const tm=setInterval(()=>{if(started&&!ok.every(x=>x)){secs++;setStat(1,fmt(secs))}},1000);timers.push(tm);
+  const draw=()=>{$('#tl').innerHTML=cards.map((c,i)=>`<button data-i="${i}" class="${ok[i]?'ok up':up[i]?'up':''}" aria-label="Card ${i+1}"><span style="color:${up[i]||ok[i]?SC[c]:'#fff8'}">${up[i]||ok[i]?S[c]:'?'}</span></button>`).join('');setStat(0,moves)};
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{clear();memory(+b.dataset.p)});
+  $('#tl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||lock)return;const i=+b.dataset.i;if(up[i]||ok[i])return;started=true;up[i]=true;
+    if(first<0){first=i;sfx('flip');draw();return}moves++;
+    if(cards[first]===cards[i]){ok[first]=ok[i]=true;first=-1;sfx('match');draw();
+      if(ok.every(x=>x))setTimeout(()=>finish('memory',pairs===8?secs:null,Math.max(10,pairs*10+Math.max(-pairs,pairs*2-moves)*5+Math.max(0,Math.floor((120-secs)/3))),'All pairs found!',`${moves} moves in ${fmt(secs)}`),400)}
+    else{const f=first;first=-1;lock=true;sfx('flip');draw();setTimeout(()=>{up[f]=up[i]=false;lock=false;draw()},700)}};draw();
+}
+hub();
+}
+</script>
+</body>
+</html>
