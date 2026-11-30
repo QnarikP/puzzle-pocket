@@ -16,6 +16,13 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
     var reachedGoal = false
         private set
 
+    /** Cell that got the newest tile (for a "pop in" animation), -1 if none. */
+    var lastSpawn = -1
+        private set
+    /** Cells that were produced by a merge in the last move (for a "bump" animation). */
+    var lastMerged: Set<Int> = emptySet()
+        private set
+
     private var undoGrid: IntArray? = null
     private var undoScore = 0L
 
@@ -39,6 +46,7 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
         val before = grid.copyOf()
         val beforeScore = score
         var moved = false
+        val merges = HashSet<Int>()
         for (line in 0 until size) {
             val idx = lineIndices(dir, line)
             val values = idx.map { grid[it] }.filter { it != 0 }
@@ -47,6 +55,7 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
             while (i < values.size) {
                 if (i + 1 < values.size && values[i] == values[i + 1]) {
                     val v = values[i] * 2
+                    merges += idx[merged.size]
                     merged += v
                     score += v
                     if (v >= goal) reachedGoal = true
@@ -63,6 +72,7 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
             }
         }
         if (moved) {
+            lastMerged = merges
             undoGrid = before
             undoScore = beforeScore
             spawn()
@@ -76,6 +86,8 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
         grid = prev
         score = undoScore
         undoGrid = null
+        lastSpawn = -1
+        lastMerged = emptySet()
         return true
     }
 
@@ -102,6 +114,8 @@ class MergeGame(val size: Int = 4, seed: Long = Random.nextLong(), val goal: Int
     private fun spawn() {
         val empty = grid.indices.filter { grid[it] == 0 }
         if (empty.isEmpty()) return
-        grid[empty.random(rng)] = if (rng.nextInt(10) == 0) 4 else 2
+        val cell = empty.random(rng)
+        grid[cell] = if (rng.nextInt(10) == 0) 4 else 2
+        lastSpawn = cell
     }
 }

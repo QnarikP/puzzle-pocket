@@ -66,6 +66,13 @@ class BlockDropGame(
     var piecesPlaced = 0
         private set
 
+    /** Rows (before shifting) cleared by the last locked piece; empty if none. */
+    var lastClearedRows: List<Int> = emptyList()
+        private set
+    /** Increases every time lines are cleared, so the UI can trigger an effect once. */
+    var clearEvents = 0
+        private set
+
     val level: Int get() = lines / 10 + 1
 
     fun dropIntervalMs(): Long = maxOf(90L, 800L - (level - 1) * 70L)
@@ -154,6 +161,9 @@ class BlockDropGame(
     }
 
     private fun clearLines(): Int {
+        val rows = (0 until height).filter { y -> (0 until width).all { board[y * width + it] != 0 } }
+        lastClearedRows = rows
+        if (rows.isNotEmpty()) clearEvents++
         var cleared = 0
         var y = height - 1
         while (y >= 0) {
