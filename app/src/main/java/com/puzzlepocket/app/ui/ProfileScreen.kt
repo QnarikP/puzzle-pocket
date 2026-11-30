@@ -13,11 +13,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.puzzlepocket.core.audio.Sfx
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.puzzlepocket.app.AppServices
@@ -76,7 +79,13 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
                 OutlinedButton(onClick = { services.ads.showPrivacyOptions() }, modifier = Modifier.fillMaxWidth()) { Text("Privacy options (ads)") }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Remove ads: coming soon (one-time purchase).", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sound effects", Modifier.weight(1f))
+                Switch(checked = progress.soundOn, onCheckedChange = { on ->
+                    services.store.setSound(on)
+                    if (on) services.sfx(Sfx.TAP)
+                })
+            }
         }
     }
 }

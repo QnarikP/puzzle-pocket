@@ -4,6 +4,9 @@ import android.content.Context
 import com.puzzlepocket.app.GameId
 import com.puzzlepocket.core.progress.Leveling
 import com.puzzlepocket.core.progress.Streak
+import com.puzzlepocket.core.shop.BuyResult
+import com.puzzlepocket.core.shop.Shop
+import com.puzzlepocket.core.shop.ThemeCatalog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +21,13 @@ data class PlayerProgress(
     val playedGames: Set<GameId> = emptySet(),
     val sortLevel: Int = 1,
     val dailySudokuDoneDay: Long = -1,
+    /** Spendable shop currency. Earned 1:1 with points; spending never lowers XP. */
+    val coins: Long = 0,
+    val ownedThemes: Set<String> = setOf(ThemeCatalog.DEFAULT_ID),
+    val themeId: String = ThemeCatalog.DEFAULT_ID,
+    val soundOn: Boolean = true,
+    val adCoinsDay: Long = -1,
+    val adCoinsClaims: Int = 0,
 ) {
     /** XP equals lifetime points, so one bar grows from every game. */
     val level: Int get() = Leveling.levelForXp(totalPoints)
@@ -47,6 +57,7 @@ class ProgressStore(context: Context) {
             (if (game.lowerIsBetter) score < previousBest else score > previousBest))
         val updated = old.copy(
             totalPoints = old.totalPoints + points,
+            coins = old.coins + points,
             streak = Streak.update(old.streak, old.lastPlayedDay, day),
             lastPlayedDay = day,
             gamesPlayed = old.gamesPlayed + 1,
@@ -59,9 +70,38 @@ class ProgressStore(context: Context) {
 
     /** Bonus points (for example "double points" from a rewarded ad). */
     fun addPoints(points: Int): PlayerProgress {
-        val updated = _state.value.let { it.copy(totalPoints = it.totalPoints + points) }
+        val updated = _state.value.let { it.copy(totalPoints = it.totalPoints + points, coins = it.coins + points) }
         save(updated)
         return updated
+    }
+
+    fun buyTheme(id: String): BuyResult {
+        val p = _state.value
+        val (result, left) = Shop.buy(id, p.coins, p.ownedThemes)
+        if (result == BuyResult.BOUGHT) save(p.copy(coins = left, ownedThemes = p.ownedThemes + id, themeId = id))
+        return result
+    }
+
+    fun selectTheme(id: String) {
+        val p = _state.value
+        if (id in p.ownedThemes || ThemeCatalog.byId(id).price == 0) save(p.copy(themeId = id))
+    }
+
+    fun setSound(on: Boolean) = save(_state.value.copy(soundOn = on))
+
+    /** How many "free coins" ads are left today. */
+    fun adCoinsLeftToday(): Int {
+        val p = _state.value
+        return if (p.adCoinsDay == today()) (Shop.AD_COINS_PER_DAY - p.adCoinsClaims).coerceAtLeast(0) else Shop.AD_COINS_PER_DAY
+    }
+
+    /** Call only after the rewarded ad paid out. Returns false when today's limit is used up. */
+    fun claimAdCoins(): Boolean {
+        if (adCoinsLeftToday() <= 0) return false
+        val p = _state.value
+        val claims = if (p.adCoinsDay == today()) p.adCoinsClaims + 1 else 1
+        save(p.copy(coins = p.coins + Shop.AD_COINS, adCoinsDay = today(), adCoinsClaims = claims))
+        return true
     }
 
     fun setSortLevel(level: Int) = save(_state.value.copy(sortLevel = level))
@@ -78,6 +118,12 @@ class ProgressStore(context: Context) {
         editor.putInt("sortLevel", p.sortLevel)
         editor.putLong("dailySudokuDoneDay", p.dailySudokuDoneDay)
         editor.putStringSet("playedGames", p.playedGames.map { it.name }.toSet())
+        editor.putLong("coins", p.coins)
+        editor.putStringSet("ownedThemes", p.ownedThemes)
+        editor.putString("themeId", p.themeId)
+        editor.putBoolean("soundOn", p.soundOn)
+        editor.putLong("adCoinsDay", p.adCoinsDay)
+        editor.putInt("adCoinsClaims", p.adCoinsClaims)
         for (g in GameId.entries) {
             val v = p.best[g]
             if (v != null) editor.putLong("best_${g.name}", v) else editor.remove("best_${g.name}")
@@ -97,5 +143,14 @@ class ProgressStore(context: Context) {
             .mapNotNull { name -> GameId.entries.firstOrNull { it.name == name } }.toSet(),
         sortLevel = prefs.getInt("sortLevel", 1),
         dailySudokuDoneDay = prefs.getLong("dailySudokuDoneDay", -1),
-    )
+        // Coins did not exist in 0.1.0: existing players start with their lifetime points.
+        coins = prefs.getLong("coins", prefs.getLong("totalPoints", 0)).coerceAtLeast(0),
+        // Only keep ids that still exist in the catalog (ignores tampered or removed values).
+        ownedThemes = (prefs.getStringSet("ownedThemes", emptySet()).orEmpty()
+            .filter { id -> ThemeCatalog.all.any { it.id == id } } + ThemeCatalog.DEFAULT_ID).toSet(),
+        themeId = ThemeCatalog.byId(prefs.getString("themeId", null) ?: ThemeCatalog.DEFAULT_ID).id,
+        soundOn = prefs.getBoolean("soundOn", true),
+        adCoinsDay = prefs.getLong("adCoinsDay", -1),
+        adCoinsClaims = prefs.getInt("adCoinsClaims", 0),
+    ).let { if (it.themeId in it.ownedThemes) it else it.copy(themeId = ThemeCatalog.DEFAULT_ID) }
 }
