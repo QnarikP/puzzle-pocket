@@ -20,10 +20,10 @@
 * Arrow/maze escape, knight's tour, lights-out
 
 ## Polish
-* Sound effects and music with an on/off switch, plus haptic feedback
-* Animations for merges, line clears, confetti on wins
-* Light theme, colour-blind mode (Color Sort already uses symbols too)
-* Sudoku pencil notes, auto-check toggle; Block Drop "hold" piece
+* Done: sound effects with on/off switch, animations, confetti, 7 colour themes in a coin shop
+* Next: background music, haptic feedback, colour-blind mode (Color Sort already uses symbols)
+* Next: Sudoku pencil notes in the app (the preview has them), 6×4 Memory in the app, Block Drop "hold" piece
+* Shop extras: tile/card skins, sound packs, profile frames (all cosmetic)
 * Translations (Armenian, Portuguese, Russian, Spanish ...): move texts into `strings.xml`
 * Tablet / landscape layouts
 * Onboarding: a 3-screen "how to play" per game

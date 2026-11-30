@@ -11,7 +11,8 @@ Many mini puzzle games in one Android app, for Google Play.
 | Slide Puzzle | 3×3 / 4×4 / 5×5 sliding numbers | 4×4 best time |
 | Memory Match | find the pairs | best time |
 
-Shared across all games: **points**, one **XP level**, a **daily streak**, personal bests,
+Shared across all games: **points** (also spendable as **coins** in the **theme shop**, 7 colour themes),
+one **XP level**, a **daily streak**, personal bests, **sound effects** (synthesized, original) and animations,
 **Google Play Games sign-in**, **leaderboards** and **achievements**, **AdMob** ads
 (banner, interstitial, rewarded) with the **Google consent form** for EEA/UK users.
 
@@ -52,7 +53,15 @@ Unit tests for the game rules (works on Windows, macOS, Linux):
 gradlew :core:test        (Windows: .\gradlew.bat :core:test)
 ```
 
+## Browser preview
+
+`preview/index.html` is a single-file web version of the same games (with Sudoku notes and a 6×4 Memory board).
+Open it in any browser to play. It has the shop, themes and sounds, but no sign-in, leaderboards or ads.
+
 ## Next steps
+
+* Security review: [docs/SECURITY.md](docs/SECURITY.md)
+* Debug passes and fixes: [docs/DEBUG_LOG.md](docs/DEBUG_LOG.md)
 
 * Console setup and release checklist: [docs/SETUP.md](docs/SETUP.md)
 * Feature ideas and roadmap: [docs/IDEAS.md](docs/IDEAS.md)
