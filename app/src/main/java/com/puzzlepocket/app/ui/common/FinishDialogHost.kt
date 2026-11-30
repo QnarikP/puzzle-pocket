@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.puzzlepocket.app.AppServices
 import com.puzzlepocket.app.FinishSummary
+import com.puzzlepocket.app.ui.theme.LocalTileColors
 
 /** Shows [GameOverDialog] for [summary] and wires rewarded "double points" + interstitial break. */
 @Composable
@@ -19,6 +20,7 @@ fun FinishDialogHost(
     playAgainLabel: String = "Play again",
 ) {
     if (summary == null) return
+    if (summary.win || summary.newBest) Confetti(LocalTileColors.current, seed = summary.id.toInt())
     var doubled by remember(summary) { mutableStateOf(false) }
     val rewardedReady by services.ads.rewardedReady.collectAsState()
     GameOverDialog(

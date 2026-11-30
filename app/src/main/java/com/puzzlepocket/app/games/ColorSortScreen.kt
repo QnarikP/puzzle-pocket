@@ -37,6 +37,9 @@ import com.puzzlepocket.app.R
 import com.puzzlepocket.app.ads.BannerAd
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.core.audio.Sfx
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import com.puzzlepocket.core.progress.Points
 import com.puzzlepocket.core.sort.SortPuzzle
 
@@ -67,13 +70,15 @@ fun ColorSortScreen(services: AppServices, onExit: () -> Unit) {
     fun onTubeTap(i: Int) {
         if (summary != null) return
         if (selected == -1) {
-            if (puzzle.tube(i).isNotEmpty()) selected = i
+            if (puzzle.tube(i).isNotEmpty()) { selected = i; services.sfx(Sfx.TAP) }
         } else {
-            if (puzzle.pour(selected, i) == 0 && puzzle.tube(i).isNotEmpty()) {
-                selected = i // tap another tube = change selection
+            if (i == selected) { selected = -1; return }
+            if (puzzle.pour(selected, i) == 0) {
+                if (puzzle.tube(i).isNotEmpty()) { selected = i; services.sfx(Sfx.ERROR) } // can't pour there: pick that tube instead
                 frame++
                 return
             }
+            services.sfx(Sfx.POUR)
             selected = -1
             frame++
             if (puzzle.isSolved) {
@@ -122,7 +127,7 @@ fun ColorSortScreen(services: AppServices, onExit: () -> Unit) {
                 enabled = undosLeft > 0 && puzzle.canUndo,
             ) { Text("Undo") }
             OutlinedButton(
-                onClick = { services.ads.showRewarded { puzzle.addEmptyTube(); extraTubeUsed = true; frame++ } },
+                onClick = { services.ads.showRewarded { puzzle.addEmptyTube(); extraTubeUsed = true; frame++; services.sfx(Sfx.COIN) } },
                 enabled = rewardedReady && !extraTubeUsed,
             ) { Text("▶ +1 tube") }
             OutlinedButton(onClick = { puzzle = SortPuzzle.forLevel(level); frame++ }) { Text("Restart") }
@@ -140,7 +145,7 @@ fun ColorSortScreen(services: AppServices, onExit: () -> Unit) {
 
 @Composable
 private fun Tube(balls: List<Int>, capacity: Int, selected: Boolean, onClick: () -> Unit) {
-    val lift = if (selected) (-14).dp else 0.dp
+    val lift by animateDpAsState(if (selected) (-16).dp else 0.dp, spring(dampingRatio = 0.5f), label = "lift")
     Column(
         Modifier
             .offset(y = lift)

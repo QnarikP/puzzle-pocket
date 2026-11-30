@@ -44,6 +44,10 @@ import com.puzzlepocket.app.R
 import com.puzzlepocket.app.ads.BannerAd
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.app.ui.common.TickWhileResumed
+import com.puzzlepocket.app.ui.common.popOnChange
+import com.puzzlepocket.app.ui.common.shakeOnChange
+import com.puzzlepocket.core.audio.Sfx
 import com.puzzlepocket.app.ui.common.formatTime
 import com.puzzlepocket.core.progress.Points
 import com.puzzlepocket.core.sudoku.Difficulty
@@ -103,15 +107,12 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
     var selected by remember(game) { mutableIntStateOf(-1) }
     var seconds by remember(game) { mutableLongStateOf(0L) }
     var summary by remember { mutableStateOf<FinishSummary?>(null) }
+    var wrongShake by remember { mutableIntStateOf(0) }
+    var correctPop by remember { mutableIntStateOf(0) }
     val rewardedReady by services.ads.rewardedReady.collectAsState()
     val adsReady by services.ads.adsReady.collectAsState()
 
-    LaunchedEffect(game) {
-        while (!game.isSolved && !game.isLost) {
-            delay(1000)
-            seconds++
-        }
-    }
+    TickWhileResumed(game, running = { !game.isSolved && !game.isLost && summary == null }) { seconds++ }
 
     fun afterMove() {
         frame++
@@ -123,8 +124,10 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
             // Only the daily puzzle goes on the leaderboard (fair: everyone has the same grid).
             summary = services.finishGame(
                 GameId.SUDOKU,
-                leaderboardScore = if (setup.daily) seconds * 1000 else null,
-                bestScore = seconds,
+                // Hints make times meaningless: the daily leaderboard needs a hint-free solve,
+                // and a personal best allows at most 3 hints.
+                leaderboardScore = if (setup.daily && game.hintsUsed == 0) seconds * 1000 else null,
+                bestScore = if (game.hintsUsed <= 3) seconds else null,
                 points = points,
                 title = if (setup.daily) "Daily solved!" else "Solved!",
                 detail = "Time ${formatTime(seconds)} · mistakes ${game.mistakes}",
@@ -133,6 +136,7 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
             summary = services.finishGame(
                 GameId.SUDOKU, leaderboardScore = null, bestScore = null, points = 5,
                 title = "Out of mistakes", detail = "${game.maxMistakes} mistakes. Try a new puzzle!",
+                win = false,
             )
         }
     }
@@ -145,13 +149,18 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
         },
         bottomBar = { if (adsReady) BannerAd(services.ads.bannerId) },
     ) {
-        SudokuGrid(game, frame, selected, onSelect = { selected = it })
+        SudokuGrid(game, frame, selected, correctPop, Modifier.shakeOnChange(wrongShake), onSelect = { selected = it })
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (n in 1..9) {
                 val done = frame >= 0 && game.countPlaced(n) >= 9
                 Button(
-                    onClick = { if (selected >= 0) { game.enter(selected, n); afterMove() } },
+                    onClick = {
+                        if (selected >= 0 && !game.given[selected]) {
+                            if (game.enter(selected, n)) { correctPop++; services.sfx(Sfx.TAP) } else { wrongShake++; services.sfx(Sfx.ERROR) }
+                            afterMove()
+                        }
+                    },
                     enabled = !done,
                     modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(10.dp),
@@ -169,7 +178,7 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
                 onClick = {
                     services.ads.showRewarded {
                         val idx = game.hint(selected.takeIf { it >= 0 })
-                        if (idx != null) selected = idx
+                        if (idx != null) { selected = idx; correctPop++; services.sfx(Sfx.MATCH) }
                         afterMove()
                     }
                 },
@@ -188,11 +197,11 @@ private fun SudokuPlay(services: AppServices, setup: SudokuSetup, onExit: () -> 
 }
 
 @Composable
-private fun SudokuGrid(game: SudokuGame, frame: Int, selected: Int, onSelect: (Int) -> Unit) {
+private fun SudokuGrid(game: SudokuGame, frame: Int, selected: Int, correctPop: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant
     val selValue = if (selected >= 0 && frame >= 0) game.cells[selected] else 0
     Column(
-        Modifier.fillMaxWidth().aspectRatio(1f)
+        modifier.fillMaxWidth().aspectRatio(1f)
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(6.dp))
             .border(2.dp, lineColor, RoundedCornerShape(6.dp))
             .drawBehind {
@@ -218,6 +227,7 @@ private fun SudokuGrid(game: SudokuGame, frame: Int, selected: Int, onSelect: (I
                     }
                     Box(
                         Modifier.weight(1f).fillMaxSize()
+                            .popOnChange(if (idx == selected) correctPop else 0, from = 0.5f)
                             .border(0.5.dp, lineColor.copy(alpha = 0.3f))
                             .background(bg)
                             .clickable { onSelect(idx) },

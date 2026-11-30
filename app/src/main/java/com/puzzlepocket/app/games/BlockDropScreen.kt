@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -48,16 +49,18 @@ import com.puzzlepocket.app.GameId
 import com.puzzlepocket.app.R
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.app.ui.common.shakeOnChange
+import com.puzzlepocket.app.ui.theme.LocalTileColors
+import com.puzzlepocket.core.audio.Sfx
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import com.puzzlepocket.core.blocks.BlockDropGame
 import com.puzzlepocket.core.blocks.PieceType
 import com.puzzlepocket.core.progress.Points
 import kotlinx.coroutines.delay
 
-private val blockColors = listOf(
-    Color.Transparent,
-    Color(0xFF4DD0E1), Color(0xFFFFD54F), Color(0xFFBA68C8), Color(0xFF81C784),
-    Color(0xFFE57373), Color(0xFF64B5F6), Color(0xFFFFB74D),
-)
+/** Piece colour for a board value 1..7 from the current theme. */
+private fun List<Color>.block(v: Int): Color = this[(v - 1).coerceIn(0, size - 1)]
 
 @Composable
 fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
@@ -75,15 +78,31 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
                 bestScore = game.score,
                 points = Points.blockDrop(game.score),
                 title = "Game over", detail = "Score ${game.score} · ${game.lines} lines · level ${game.level}",
+                win = false,
             )
         }
     }
 
-    fun act(action: BlockDropGame.() -> Unit) {
-        if (game.isOver || paused) return
-        game.action()
+    var lastClears by remember { mutableIntStateOf(0) }
+    var flashTrigger by remember { mutableIntStateOf(0) }
+
+    /** Plays the right sound after any change, including the line-clear jingle. */
+    fun afterChange(fallback: Sfx?) {
+        if (game.clearEvents != lastClears) {
+            lastClears = game.clearEvents
+            flashTrigger++
+            services.sfx(Sfx.CLEAR)
+        } else if (fallback != null) {
+            services.sfx(fallback)
+        }
         frame++
         checkOver()
+    }
+
+    fun act(sound: Sfx?, action: BlockDropGame.() -> Boolean) {
+        if (game.isOver || paused) return
+        val changed = game.action()
+        afterChange(if (changed) sound else null)
     }
 
     // Auto-pause when the app goes to the background.
@@ -100,8 +119,7 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
             delay(game.dropIntervalMs())
             if (paused) break
             game.tick()
-            frame++
-            checkOver()
+            afterChange(null)
         }
     }
 
@@ -114,8 +132,9 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
             BoardCanvas(
                 game = game,
                 frame = frame,
+                flashTrigger = flashTrigger,
                 modifier = Modifier.fillMaxHeight().aspectRatio(game.width / game.height.toFloat(), matchHeightConstraintsFirst = true)
-                    .pointerInput(game) { detectTapGestures { act { rotate() } } }
+                    .pointerInput(game) { detectTapGestures { act(Sfx.ROTATE) { rotate() } } }
                     .pointerInput(game) {
                         var dx = 0f
                         var dy = 0f
@@ -126,9 +145,9 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
                                 val cell = size.width / game.width.toFloat()
                                 dx += drag.x
                                 dy += drag.y
-                                while (dx > cell) { act { moveRight() }; dx -= cell }
-                                while (dx < -cell) { act { moveLeft() }; dx += cell }
-                                while (dy > cell) { act { softDrop() }; dy -= cell }
+                                while (dx > cell) { act(Sfx.MOVE) { moveRight() }; dx -= cell }
+                                while (dx < -cell) { act(Sfx.MOVE) { moveLeft() }; dx += cell }
+                                while (dy > cell) { act(null) { softDrop() }; dy -= cell }
                             },
                         )
                     },
@@ -144,11 +163,11 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         // Buttons for players who prefer them over swipes
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            ControlButton("◀") { act { moveLeft() } }
-            ControlButton("⟳") { act { rotate() } }
-            ControlButton("▼") { act { softDrop() } }
-            ControlButton("⤓") { act { hardDrop() } }
-            ControlButton("▶") { act { moveRight() } }
+            ControlButton("◀") { act(Sfx.MOVE) { moveLeft() } }
+            ControlButton("⟳") { act(Sfx.ROTATE) { rotate() } }
+            ControlButton("▼") { act(Sfx.MOVE) { softDrop() } }
+            ControlButton("⤓") { act(Sfx.DROP) { hardDrop(); true } }
+            ControlButton("▶") { act(Sfx.MOVE) { moveRight() } }
         }
         if (paused && !game.isOver) {
             Text("Paused", modifier = Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.secondary)
@@ -157,21 +176,33 @@ fun BlockDropScreen(services: AppServices, onExit: () -> Unit) {
 
     FinishDialogHost(
         services, summary,
-        onPlayAgain = { summary = null; paused = false; game = BlockDropGame(); frame++ },
+        onPlayAgain = { summary = null; paused = false; lastClears = 0; game = BlockDropGame(); frame++ },
         onHome = onExit,
     )
 }
 
 @Composable
 private fun ControlButton(label: String, onClick: () -> Unit) {
-    Button(onClick = onClick, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(60.dp)) {
+    Button(onClick = onClick, shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(0.dp), modifier = Modifier.size(60.dp)) {
         Text(label, fontSize = 20.sp)
     }
 }
 
 @Composable
-private fun BoardCanvas(game: BlockDropGame, frame: Int, modifier: Modifier) {
-    Canvas(modifier.background(Color(0xFF11142B), RoundedCornerShape(8.dp))) {
+private fun BoardCanvas(game: BlockDropGame, frame: Int, flashTrigger: Int, modifier: Modifier) {
+    val colors = LocalTileColors.current
+    // Line clear: the board flashes white and bumps slightly.
+    val flash = remember { Animatable(0f) }
+    LaunchedEffect(flashTrigger) {
+        if (flashTrigger == 0) return@LaunchedEffect
+        flash.snapTo(0.55f)
+        flash.animateTo(0f, tween(380))
+    }
+    Canvas(
+        modifier
+            .shakeOnChange(if (game.lastClearedRows.size >= 4) flashTrigger else 0)
+            .background(Color(0xFF11142B), RoundedCornerShape(8.dp)),
+    ) {
         if (frame < 0) return@Canvas // reading `frame` makes Compose redraw after every game change
         val cell = size.width / game.width
         // grid lines
@@ -180,15 +211,16 @@ private fun BoardCanvas(game: BlockDropGame, frame: Int, modifier: Modifier) {
         // locked blocks
         for (y in 0 until game.height) for (x in 0 until game.width) {
             val c = game.cellAt(x, y)
-            if (c != 0) drawBlock(x, y, cell, blockColors[c])
+            if (c != 0) drawBlock(x, y, cell, colors.block(c))
         }
         if (!game.isOver) {
-            val color = blockColors[game.current.type.color]
+            val color = colors.block(game.current.type.color)
             // ghost (where the piece will land)
             val ghost = game.current.copy(y = game.ghostY())
             ghost.cells().filter { it.y >= 0 }.forEach { drawBlock(it.x, it.y, cell, color.copy(alpha = 0.25f)) }
             game.current.cells().filter { it.y >= 0 }.forEach { drawBlock(it.x, it.y, cell, color) }
         }
+        if (flash.value > 0f) drawRect(Color.White.copy(alpha = flash.value))
     }
 }
 
@@ -204,6 +236,7 @@ private fun DrawScope.drawBlock(x: Int, y: Int, cell: Float, color: Color) {
 
 @Composable
 private fun NextPiece(type: PieceType, frame: Int) {
+    val colors = LocalTileColors.current
     Box(Modifier.size(64.dp).background(Color(0xFF11142B), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(52.dp)) {
             if (frame < 0) return@Canvas
@@ -211,7 +244,7 @@ private fun NextPiece(type: PieceType, frame: Int) {
             val offX = (4 - type.box) / 2f
             type.rotations[0].forEach {
                 drawRoundRect(
-                    color = blockColors[type.color],
+                    color = colors.block(type.color),
                     topLeft = Offset((it.x + offX) * cell + 1f, (it.y + 1) * cell + 1f),
                     size = Size(cell - 2f, cell - 2f),
                     cornerRadius = CornerRadius(cell * 0.18f),

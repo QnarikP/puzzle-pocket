@@ -38,6 +38,10 @@ import com.puzzlepocket.app.GameId
 import com.puzzlepocket.app.ads.BannerAd
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.app.ui.common.TickWhileResumed
+import com.puzzlepocket.app.ui.common.popOnChange
+import com.puzzlepocket.core.audio.Sfx
+import androidx.compose.animation.animateColorAsState
 import com.puzzlepocket.app.ui.common.formatTime
 import com.puzzlepocket.core.progress.Points
 import com.puzzlepocket.core.slide.SlidePuzzle
@@ -55,12 +59,7 @@ fun SlidePuzzleScreen(services: AppServices, onExit: () -> Unit) {
     var summary by remember { mutableStateOf<FinishSummary?>(null) }
     val adsReady by services.ads.adsReady.collectAsState()
 
-    LaunchedEffect(puzzle, started) {
-        while (started && !puzzle.isSolved) {
-            delay(1000)
-            seconds++
-        }
-    }
+    TickWhileResumed(puzzle, running = { started && !puzzle.isSolved }) { seconds++ }
 
     GameScaffold(
         title = GameId.SLIDE_PUZZLE.title,
@@ -89,20 +88,23 @@ fun SlidePuzzleScreen(services: AppServices, onExit: () -> Unit) {
                         val idx = r * puzzle.size + c
                         val v = if (frame >= 0) puzzle.tiles[idx] else 0
                         val inPlace = v == idx + 1
+                        val tileColor by animateColorAsState(
+                            when {
+                                v == 0 -> Color.Transparent
+                                inPlace -> Color(0xFF26A69A)
+                                else -> Color(0xFF42A5F5)
+                            },
+                            label = "tile",
+                        )
                         Box(
                             Modifier.weight(1f).fillMaxSize().padding(3.dp)
-                                .background(
-                                    when {
-                                        v == 0 -> Color.Transparent
-                                        inPlace -> Color(0xFF26A69A)
-                                        else -> Color(0xFF42A5F5)
-                                    },
-                                    RoundedCornerShape(10.dp),
-                                )
+                                .popOnChange(if (v != 0 && frame > 0) v * 2 + (if (inPlace) 1 else 0) else 0, from = 0.9f) // pops when a tile arrives here
+                                .background(tileColor, RoundedCornerShape(10.dp))
                                 .clickable(enabled = v != 0) {
                                     if (summary == null && puzzle.tap(idx)) {
                                         started = true
                                         frame++
+                                        services.sfx(Sfx.MOVE)
                                         if (puzzle.isSolved) {
                                             summary = services.finishGame(
                                                 GameId.SLIDE_PUZZLE,

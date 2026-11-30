@@ -37,6 +37,8 @@ import com.puzzlepocket.app.GameId
 import com.puzzlepocket.app.R
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.app.ui.common.popOnChange
+import com.puzzlepocket.core.audio.Sfx
 import com.puzzlepocket.core.merge.Direction
 import com.puzzlepocket.core.merge.MergeGame
 import com.puzzlepocket.core.progress.Points
@@ -70,6 +72,7 @@ fun MergeScreen(services: AppServices, onExit: () -> Unit) {
     fun swipe(dir: Direction) {
         if (summary != null || !game.move(dir)) return
         frame++
+        services.sfx(if (game.lastMerged.isNotEmpty()) Sfx.MERGE else Sfx.MOVE)
         if (game.reachedGoal && !goalShown) {
             goalShown = true
             services.play.unlock(R.string.achievement_merge_2048)
@@ -82,6 +85,7 @@ fun MergeScreen(services: AppServices, onExit: () -> Unit) {
                 points = Points.merge(game.score),
                 title = "No more moves",
                 detail = "Score ${game.score} · best tile ${game.bestTile}",
+                win = false,
             )
         }
     }
@@ -118,10 +122,18 @@ fun MergeScreen(services: AppServices, onExit: () -> Unit) {
             for (r in 0 until game.size) {
                 Row(Modifier.weight(1f)) {
                     for (c in 0 until game.size) {
-                        val v = game.grid[r * game.size + c]
+                        val cellIndex = r * game.size + c
+                        val v = game.grid[cellIndex]
                         val bg by animateColorAsState(tileColor(v), label = "tile")
+                        // New tile pops in from small; merged tiles "bump" bigger then settle.
+                        val popKey = when (cellIndex) {
+                            game.lastSpawn -> frame
+                            in game.lastMerged -> -frame
+                            else -> 0
+                        }
                         Box(
                             Modifier.weight(1f).fillMaxSize().padding(5.dp)
+                                .popOnChange(popKey, from = if (popKey > 0) 0.3f else 1.2f)
                                 .background(bg, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -147,7 +159,7 @@ fun MergeScreen(services: AppServices, onExit: () -> Unit) {
             OutlinedButton(
                 onClick = {
                     services.ads.showRewarded {
-                        if (game.undo()) { usedUndo = true; frame++ }
+                        if (game.undo()) { usedUndo = true; frame++; services.sfx(Sfx.TAP) }
                     }
                 },
                 enabled = rewardedReady && game.canUndo && !usedUndo,

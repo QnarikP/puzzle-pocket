@@ -25,7 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.graphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +35,8 @@ import com.puzzlepocket.app.GameId
 import com.puzzlepocket.app.ads.BannerAd
 import com.puzzlepocket.app.ui.common.FinishDialogHost
 import com.puzzlepocket.app.ui.common.GameScaffold
+import com.puzzlepocket.app.ui.common.TickWhileResumed
+import com.puzzlepocket.core.audio.Sfx
 import com.puzzlepocket.app.ui.common.formatTime
 import com.puzzlepocket.core.memory.FlipResult
 import com.puzzlepocket.core.memory.MemoryGame
@@ -57,9 +59,7 @@ fun MemoryMatchScreen(services: AppServices, onExit: () -> Unit) {
     var summary by remember { mutableStateOf<FinishSummary?>(null) }
     val adsReady by services.ads.adsReady.collectAsState()
 
-    LaunchedEffect(game, started) {
-        while (started && !game.isComplete) { delay(1000); seconds++ }
-    }
+    TickWhileResumed(game, running = { started && !game.isComplete }) { seconds++ }
     // Hide a wrong pair after a short look
     LaunchedEffect(frame) {
         if (game.hasPendingMismatch) {
@@ -100,6 +100,12 @@ fun MemoryMatchScreen(services: AppServices, onExit: () -> Unit) {
                                     started = true
                                     val result = game.flip(i)
                                     if (result != FlipResult.IGNORED) frame++
+                                    when (result) {
+                                        FlipResult.FIRST -> services.sfx(Sfx.FLIP)
+                                        FlipResult.MATCH -> services.sfx(Sfx.MATCH)
+                                        FlipResult.MISMATCH -> services.sfx(Sfx.FLIP)
+                                        FlipResult.IGNORED -> Unit
+                                    }
                                     if (game.isComplete) {
                                         summary = services.finishGame(
                                             GameId.MEMORY_MATCH,
