@@ -20,6 +20,7 @@ data class PlayerProgress(
     val best: Map<GameId, Long> = emptyMap(),
     val playedGames: Set<GameId> = emptySet(),
     val sortLevel: Int = 1,
+    val carLevel: Int = 1,
     val dailySudokuDoneDay: Long = -1,
     /** Spendable shop currency. Earned 1:1 with points; spending never lowers XP. */
     val coins: Long = 0,
@@ -106,6 +107,8 @@ class ProgressStore(context: Context) {
 
     fun setSortLevel(level: Int) = save(_state.value.copy(sortLevel = level))
 
+    fun setCarLevel(level: Int) = save(_state.value.copy(carLevel = level))
+
     fun markDailySudokuDone() = save(_state.value.copy(dailySudokuDoneDay = today()))
 
     private fun save(p: PlayerProgress) {
@@ -116,6 +119,7 @@ class ProgressStore(context: Context) {
         editor.putLong("lastPlayedDay", p.lastPlayedDay)
         editor.putInt("gamesPlayed", p.gamesPlayed)
         editor.putInt("sortLevel", p.sortLevel)
+        editor.putInt("carLevel", p.carLevel)
         editor.putLong("dailySudokuDoneDay", p.dailySudokuDoneDay)
         editor.putStringSet("playedGames", p.playedGames.map { it.name }.toSet())
         editor.putLong("coins", p.coins)
@@ -142,6 +146,7 @@ class ProgressStore(context: Context) {
         playedGames = prefs.getStringSet("playedGames", emptySet()).orEmpty()
             .mapNotNull { name -> GameId.entries.firstOrNull { it.name == name } }.toSet(),
         sortLevel = prefs.getInt("sortLevel", 1),
+        carLevel = prefs.getInt("carLevel", 1).coerceAtLeast(1),
         dailySudokuDoneDay = prefs.getLong("dailySudokuDoneDay", -1),
         // Coins did not exist in 0.1.0: existing players start with their lifetime points.
         coins = prefs.getLong("coins", prefs.getLong("totalPoints", 0)).coerceAtLeast(0),

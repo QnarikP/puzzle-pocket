@@ -15,6 +15,7 @@
     <string name="leaderboard_daily_sudoku" translatable="false">REPLACE_leaderboard_daily_sudoku</string>
     <string name="leaderboard_slide_puzzle" translatable="false">REPLACE_leaderboard_slide_puzzle</string>
     <string name="leaderboard_color_sort" translatable="false">REPLACE_leaderboard_color_sort</string>
+    <string name="leaderboard_car_sort" translatable="false">REPLACE_leaderboard_car_sort</string>
     <string name="leaderboard_memory_match" translatable="false">REPLACE_leaderboard_memory_match</string>
 
     <!-- Achievements -->
@@ -27,4 +28,5 @@
     <string name="achievement_merge_2048" translatable="false">REPLACE_achievement_merge_2048</string>
     <string name="achievement_sudoku_hard" translatable="false">REPLACE_achievement_sudoku_hard</string>
     <string name="achievement_sort_level_50" translatable="false">REPLACE_achievement_sort_level_50</string>
+    <string name="achievement_car_sort_level_30" translatable="false">REPLACE_achievement_car_sort_level_30</string>
 </resources>

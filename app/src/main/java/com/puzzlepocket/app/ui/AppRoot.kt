@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import com.puzzlepocket.app.AppServices
 import com.puzzlepocket.app.GameId
 import com.puzzlepocket.app.games.BlockDropScreen
+import com.puzzlepocket.app.games.CarSortScreen
 import com.puzzlepocket.app.games.ColorSortScreen
 import com.puzzlepocket.app.games.MemoryMatchScreen
 import com.puzzlepocket.app.games.MergeScreen
@@ -58,6 +59,7 @@ fun AppRoot(services: AppServices) {
             GameId.SUDOKU.name -> SudokuScreen(services, goHome)
             GameId.MERGE_TILES.name -> MergeScreen(services, goHome)
             GameId.COLOR_SORT.name -> ColorSortScreen(services, goHome)
+            GameId.CAR_SORT.name -> CarSortScreen(services, goHome)
             GameId.SLIDE_PUZZLE.name -> SlidePuzzleScreen(services, goHome)
             GameId.MEMORY_MATCH.name -> MemoryMatchScreen(services, goHome)
             else -> LaunchedEffect(screen) { route = "home" }

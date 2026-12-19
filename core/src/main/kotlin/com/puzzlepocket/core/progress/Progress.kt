@@ -54,6 +54,11 @@ object Points {
         return 20 + level * 2 + ((par - moves).coerceAtLeast(0) * 2)
     }
 
+    fun carSort(level: Int, moves: Int, colors: Int): Int {
+        val par = colors * 6
+        return 25 + level * 2 + ((par - moves).coerceAtLeast(0) * 2)
+    }
+
     fun memory(pairs: Int, moves: Int, seconds: Long): Int {
         val bonus = ((pairs * 2 - moves).coerceAtLeast(-pairs) * 5) + ((120 - seconds) / 3).coerceAtLeast(0).toInt()
         return (pairs * 10 + bonus).coerceAtLeast(10)
