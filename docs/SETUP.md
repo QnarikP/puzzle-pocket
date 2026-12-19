@@ -43,11 +43,13 @@ placeholders for every id. Search the project for `REPLACE_` and `0000000000` to
    | Daily Sudoku | **Time** (milliseconds) | **Smaller is better** |
    | Slide Puzzle 4×4 | **Time** | **Smaller is better** |
    | Color Sort level | Numeric | Larger is better |
+   | Car Sort lot | Numeric | Larger is better |
    | Memory Match | **Time** | **Smaller is better** |
    Play Games automatically shows each leaderboard as **daily, weekly and all-time**.
 6. **Achievements** (need at least 5 to publish): First game, Try them all,
    1,000 points, 10,000 points, 7-day streak, Four lines at once (Block Drop),
-   Reach 2048 (Merge Tiles), Solve a hard Sudoku, Color Sort level 50.
+   Reach 2048 (Merge Tiles), Solve a hard Sudoku, Color Sort level 50,
+   Car Sort lot 30.
    Each needs a 512×512 icon.
 7. On the leaderboards or achievements page click **Get resources**, copy the XML and paste it
    over `app/src/main/res/values/games-ids.xml`. **Keep the string names** used in the file

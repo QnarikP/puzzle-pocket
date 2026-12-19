@@ -45,6 +45,20 @@ canvas{display:block;margin:0 auto;border-radius:8px;background:#11142b;touch-ac
 .tubes{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;padding:18px 0}
 .tube{width:48px;padding:4px;border:2px solid var(--dim);border-top:0;border-radius:0 0 24px 24px;background:#ffffff14;display:flex;flex-direction:column-reverse;gap:4px;min-height:150px;transition:transform .15s}
 .tube.on{transform:translateY(-14px);border-color:var(--acc)}
+.lot{display:flex;gap:6px;background:#37474f;border-radius:12px;padding:8px;margin:8px auto;width:max-content}
+.lot .road{width:12px;background:#263238;border-radius:4px}
+.lanes{display:flex;flex-direction:column;gap:6px}
+.lane{display:flex;gap:4px;padding:3px 4px;border:2px solid #ffffff40;border-right:0;border-radius:8px 0 0 8px;background:none;cursor:pointer}
+.lane.on,.spot.on{border-color:var(--acc)}.lane.done{border-color:#fff59d}
+.bay{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.spot{padding:4px;border:2px solid var(--dim);border-radius:8px;background:#37474f;cursor:pointer}
+.car,.park{display:block;width:54px;height:32px;border-radius:6px;position:relative;flex:none}
+.park{border:1px solid #ffffff1f;box-sizing:border-box}
+.car::before{content:'';position:absolute;inset:3px 0;background:var(--c);border-radius:8px 12px 12px 8px}
+.car::after{content:'';position:absolute;left:36px;top:7px;width:9px;height:18px;background:#b3e5fccc;border-radius:3px}
+.car i{position:absolute;width:10px;height:6px;background:#212121;border-radius:2px}
+.car b{position:absolute;left:12px;top:7px;color:#fffe;font-size:13px;z-index:1}
+.car.go{transform:translateX(6px);transition:transform .15s}
 .ball{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:#fffc}
 .mem button{font-size:clamp(26px,8vw,38px);background:#5c6bc0;transition:transform .25s}
 .mem .up{background:#3949ab;transform:rotateY(180deg)}.mem .up span{transform:rotateY(180deg)}.mem .ok{background:#2e7d32}
@@ -89,13 +103,13 @@ const THEMES=[
  {id:'candy',n:'Candy Pop',p:1200,bg:'#3a1e4a',card:'#52306a',hi:'#6a3f88',pri:'#ff80ab',acc:'#80deea',ink:'#fce4ec',t:['#80deea','#fff59d','#ea80fc','#b9f6ca','#ff80ab','#82b1ff','#ffd180']},
  {id:'paper',n:'Paper Light',p:1500,bg:'#f5f1e8',card:'#ffffff',hi:'#e8e2d4',pri:'#3d5afe',acc:'#e65100',ink:'#212121',t:['#0097a7','#f9a825','#8e24aa','#43a047','#e53935','#1e88e5','#ef6c00']},
  {id:'neon',n:'Neon Arcade',p:2000,bg:'#0a0a12',card:'#161626',hi:'#22223a',pri:'#00e5ff',acc:'#ff4081',ink:'#ffffff',t:['#00e5ff','#ffea00','#d500f9','#76ff03','#ff1744','#2979ff','#ff9100']}];
-let P={pts:0,coins:0,streak:0,last:-1,best:{},sort:1,daily:-1,owned:['midnight'],theme:'midnight',sound:true};
+let P={pts:0,coins:0,streak:0,last:-1,best:{},sort:1,cars:1,daily:-1,owned:['midnight'],theme:'midnight',sound:true};
 try{const raw=JSON.parse(localStorage.getItem('pp')||'{}');
   // Saved data is untrusted: keep only known keys with the right types, so tampered storage can't inject markup.
   const num=(v,d)=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):d;
   P.pts=num(raw.pts,0);P.coins=num(raw.coins,P.pts);P.streak=num(raw.streak,0);P.last=Number.isFinite(+raw.last)?+raw.last:-1;
-  P.sort=Math.max(1,num(raw.sort,1));P.daily=Number.isFinite(+raw.daily)?+raw.daily:-1;P.sound=raw.sound!==false;
-  for(const g of['blocks','sudoku','merge','sort','slide','memory'])if(raw.best&&raw.best[g]!=null&&Number.isFinite(+raw.best[g]))P.best[g]=+raw.best[g];
+  P.sort=Math.max(1,num(raw.sort,1));P.cars=Math.max(1,num(raw.cars,1));P.daily=Number.isFinite(+raw.daily)?+raw.daily:-1;P.sound=raw.sound!==false;
+  for(const g of['blocks','sudoku','merge','sort','cars','slide','memory'])if(raw.best&&raw.best[g]!=null&&Number.isFinite(+raw.best[g]))P.best[g]=+raw.best[g];
   if(Array.isArray(raw.owned))P.owned=[...new Set(['midnight',...raw.owned.filter(id=>THEMES.some(t=>t.id===id))])];
   if(P.owned.includes(raw.theme))P.theme=raw.theme}catch(e){}
 const theme=()=>THEMES.find(t=>t.id===P.theme)||THEMES[0];
@@ -127,6 +141,7 @@ const GAMES=[
  {id:'sudoku',t:'Sudoku',d:'Classic 9×9 logic puzzle',s:'9',c:'#26a69a',low:1},
  {id:'merge',t:'Merge Tiles',d:'Swipe, merge, reach 2048',s:'⧉',c:'#ff7043',low:0},
  {id:'sort',t:'Color Sort',d:'One colour per tube',s:'◍',c:'#ec407a',low:0},
+ {id:'cars',t:'Car Sort',d:'Park every car in a lane of its color',s:'🚗',c:'#26c6da',low:0},
  {id:'slide',t:'Slide Puzzle',d:'Slide tiles back in order',s:'⇄',c:'#42a5f5',low:1},
  {id:'memory',t:'Memory Match',d:'Find all the pairs',s:'◆',c:'#ffb300',low:1}];
 let timers=[], keyH=null;
@@ -173,7 +188,7 @@ function shop(msg,bad){
     if(P.coins<t.p){sfx('error');shop(`You need ${t.p-P.coins} more coins.`,true);return}
     P.coins-=t.p;P.owned.push(t.id);P.theme=t.id;save();applyTheme();sfx('buy');confetti();shop(`${t.n} unlocked and applied!`)});
 }
-function open(id){clear();({blocks,sudoku,merge,sort,slide,memory})[id]()}
+function open(id){clear();({blocks,sudoku,merge,sort,cars,slide,memory})[id]()}
 
 /* ---------- Block Drop ---------- */
 function blocks(){
@@ -296,6 +311,49 @@ function merge(){
   let sx,sy;const bd=$('#bd');bd.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};
   bd.onpointerup=e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))};
   $('#un').onclick=()=>{if(undo&&!used){[g,score]=undo;used=true;born=-1;merged=new Set();sfx('tap');draw()}};$('#rs').onclick=()=>open('merge');draw();
+}
+
+/* ---------- Car Sort (same rules as core/cars/CarSort.kt) ---------- */
+function carSolvable(start,cap,spots){const seen=new Set();let n=0;
+  const done=l=>!l.length||(l.length===cap&&l.every(c=>c===l[0]));
+  const dfs=(L,B)=>{if(!B.length&&L.every(done))return true;if(++n>150000)return false;
+    const k=L.map(l=>l.join(',')).sort().join('|')+'#'+B.slice().sort().join(',');if(seen.has(k))return false;seen.add(k);
+    for(let bi=0;bi<B.length;bi++)for(let to=0;to<L.length;to++){const d=L[to];if(d.length>=cap||(d.length&&d[d.length-1]!==B[bi]))continue;
+      const nx=L.slice();nx[to]=[...d,B[bi]];if(dfs(nx,B.filter((_,i)=>i!==bi)))return true}
+    for(let f=0;f<L.length;f++){const s=L[f];if(!s.length||done(s))continue;const c=s[s.length-1],uni=s.every(x=>x===c);let run=0;while(run<s.length&&s[s.length-1-run]===c)run++;
+      for(let to=0;to<L.length;to++){if(to===f)continue;const d=L[to];if(d.length>=cap||(d.length&&d[d.length-1]!==c)||(!d.length&&uni))continue;
+        const m=Math.min(run,cap-d.length),nx=L.slice();nx[f]=s.slice(0,s.length-m);nx[to]=[...d,...Array(m).fill(c)];if(dfs(nx,B))return true}}
+    if(B.length<spots)for(let f=0;f<L.length;f++){const s=L[f];if(!s.length||done(s))continue;const nx=L.slice();nx[f]=s.slice(0,-1);if(dfs(nx,[...B,s[s.length-1]]))return true}
+    return false};return dfs(start,[])}
+function cars(){
+  const CAP=4,COL=['','#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00acc1','#ec407a','#6d4c41','#9e9e9e'],MK=['','●','■','▲','◆','★','✚','♥','♣','♠','☀'];
+  const lv=P.cars,colors=Math.min(10,3+Math.floor((lv-1)/5)),spots=lv<15?2:1,r=rng(lv*104729+31);let lanes,ok=false;
+  for(let a=0;a<60&&!ok;a++){const b=shuffle([...Array(colors*CAP)].map((_,i)=>1+Math.floor(i/CAP)),r);lanes=[];for(let i=0;i<colors;i++)lanes.push(b.slice(i*CAP,i*CAP+CAP));lanes.push([]);
+    ok=!lanes.every(l=>!l.length||l.every(x=>x===l[0]))&&carSolvable(lanes,CAP,spots)}
+  if(!ok)lanes.push([]);
+  const start=lanes.map(l=>l.slice());let bay=Array(spots).fill(0),sel=-1,moves=0,hist=[],undos=5,extra=false;
+  const N=()=>lanes.length,front=i=>i<N()?(lanes[i][lanes[i].length-1]||0):bay[i-N()];
+  const done=l=>l.length===CAP&&l.every(x=>x===l[0]);
+  const count=(f,t)=>{if(f===t)return 0;const c=front(f);if(!c)return 0;if(t>=N())return f<N()&&!bay[t-N()]?1:0;
+    const d=lanes[t];if(d.length>=CAP||(d.length&&d[d.length-1]!==c))return 0;if(f>=N())return 1;let run=0;const s=lanes[f];while(run<s.length&&s[s.length-1-run]===c)run++;return Math.min(run,CAP-d.length)};
+  const take=i=>{if(i<N())return lanes[i].pop();const c=bay[i-N()];bay[i-N()]=0;return c},put=(i,c)=>{if(i<N())lanes[i].push(c);else bay[i-N()]=c};
+  const car=(c,go)=>`<span class="car${go?' go':''}" style="--c:${COL[c]}"><i style="left:8px;top:0"></i><i style="left:36px;top:0"></i><i style="left:8px;top:26px"></i><i style="left:36px;top:26px"></i><b>${MK[c]}</b></span>`;
+  app.innerHTML=frame('Car Sort',[['Lot',lv],['Moves',0],['Undo',5]],`<div id="cz"><p class="note" style="margin:4px 0 0">Side street</p><div class="bay" id="by"></div><div class="lot"><div class="lanes" id="ln"></div><div class="road"></div></div></div>
+   <div class="row"><button id="un">Undo</button><button id="ex">+1 spot</button><button id="rs">Restart</button></div>
+   <p class="note">Tap a lane to start its front car, then tap where it should park. Cars of the same color right behind it follow as a convoy. A side-street spot holds one car.</p>`);bindBack();
+  const draw=()=>{$('#ln').innerHTML=lanes.map((l,i)=>`<button class="lane ${i===sel?'on':''} ${done(l)?'done':''}" data-s="${i}" aria-label="Lane ${i+1}">${[...Array(CAP)].map((_,k)=>l[k]?car(l[k],i===sel&&k===l.length-1):'<span class="park"></span>').join('')}</button>`).join('');
+    $('#by').innerHTML=bay.map((c,k)=>`<button class="spot ${sel===N()+k?'on':''}" data-s="${N()+k}" aria-label="Side street spot ${k+1}">${c?car(c,sel===N()+k):'<span class="park"></span>'}</button>`).join('');
+    setStat(1,moves);setStat(2,undos);$('#un').disabled=!undos||!hist.length;$('#ex').disabled=extra};
+  $('#cz').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;
+    if(sel<0){if(front(i)){sel=i;sfx('tap')}draw();return}
+    if(i===sel){sel=-1;draw();return}
+    const n=count(sel,i);if(!n){sel=front(i)?i:-1;sfx('error');draw();return}
+    for(let k=0;k<n;k++)put(i,take(sel));hist.push([sel,i,n]);moves++;sel=-1;sfx(i<N()&&done(lanes[i])?'clear':'move');draw();
+    if(!bay.some(x=>x)&&lanes.every(l=>!l.length||done(l))){P.cars=lv+1;$('#cz').onclick=null;
+      setTimeout(()=>finish('cars',lv,25+lv*2+Math.max(0,colors*6-moves)*2,`Lot ${lv} sorted!`,`${moves} moves`,'Next lot'),300)}};
+  $('#un').onclick=()=>{const h=hist.pop();if(!h||!undos)return;for(let k=0;k<h[2];k++)put(h[0],take(h[1]));undos--;moves++;sel=-1;draw()};
+  $('#ex').onclick=()=>{bay.push(0);extra=true;sfx('coin');draw()};
+  $('#rs').onclick=()=>{lanes=start.map(l=>l.slice());bay=Array(spots).fill(0);moves=0;hist=[];undos=5;extra=false;sel=-1;draw()};draw();
 }
 
 /* ---------- Color Sort ---------- */

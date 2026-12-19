@@ -8,6 +8,7 @@ Many mini puzzle games in one Android app, for Google Play.
 | Sudoku | 9×9 logic, 3 difficulties + **daily puzzle** | daily puzzle time (daily / weekly / all-time) |
 | Merge Tiles | swipe and merge numbers to 2048 | high score |
 | Color Sort | pour balls until each tube is one colour, endless levels | highest level |
+| Car Sort | drive car convoys between parking lanes until each lane is one colour, with a small side street for waiting cars | highest lot |
 | Slide Puzzle | 3×3 / 4×4 / 5×5 sliding numbers | 4×4 best time |
 | Memory Match | find the pairs | best time |
 
@@ -23,7 +24,7 @@ one **XP level**, a **daily streak**, personal bests, **sound effects** (synthes
 * `app/` is the Android app: screens, Play Games Services v2, AdMob, UMP consent
 
 ```
-core/src/main/kotlin/com/puzzlepocket/core/   game rules (blocks, sudoku, merge, slide, sort, memory, progress)
+core/src/main/kotlin/com/puzzlepocket/core/   game rules (blocks, sudoku, merge, slide, sort, cars, memory, progress)
 core/src/test/kotlin/...                      unit tests
 app/src/main/java/com/puzzlepocket/app/
     MainActivity.kt, AppServices.kt          start-up, points/leaderboard/achievement glue
